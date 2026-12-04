@@ -426,6 +426,31 @@ body{overflow-x:hidden}
 .nv-ok{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:1px}
 .nv-anciens{margin-top:12px;border:1px solid var(--border-light);border-radius:14px;padding:10px 12px}
 .nv-anciens summary{font-weight:800;font-size:14px;cursor:pointer}
+/* ---------- Gestes : indicateur ---------- */
+#geste-ind{position:fixed;left:50%;transform:translateX(-50%);z-index:90;pointer-events:none;opacity:0;background:var(--text);color:var(--surface);font-weight:800;font-size:14px;padding:9px 16px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:nowrap;transition:opacity .12s}
+/* ---------- Visite guidée en direct ---------- */
+#coach{position:fixed;inset:0;z-index:160;pointer-events:none;opacity:0;transition:opacity .3s}
+#coach.on{opacity:1}
+#coach-trou{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(6,14,10,.64);outline:2.5px solid rgba(255,255,255,.85);outline-offset:0;transition:left .45s cubic-bezier(.22,.9,.3,1),top .45s cubic-bezier(.22,.9,.3,1),width .45s cubic-bezier(.22,.9,.3,1),height .45s cubic-bezier(.22,.9,.3,1),border-radius .3s;pointer-events:none}
+#coach-main{position:fixed;left:0;top:0;font-size:44px;opacity:0;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));pointer-events:none;margin-left:-22px;z-index:2}
+#coach-bulle{position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,400px);background:var(--surface);color:var(--text);border-radius:22px;padding:14px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.35);pointer-events:auto;transition:top .45s cubic-bezier(.22,.9,.3,1)}
+#coach-bulle.entre{animation:coach-in .35s cubic-bezier(.22,.9,.3,1)}
+@keyframes coach-in{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
+.coach-haut{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#coach-dots{display:flex;gap:4px;flex:1}
+#coach-dots i{height:4px;flex:1;max-width:28px;border-radius:9px;background:var(--surface-muted)}
+#coach-dots i.on{background:var(--accent)}
+#coach-passer{border:none;background:none;color:var(--text-muted);font-weight:700;font-size:13px;padding:4px}
+#coach-t{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em}
+#coach-x{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:var(--text)}
+#coach-astuce{margin:8px 0 0;font-size:13.5px;font-weight:800;color:var(--accent);min-height:0}
+#coach-astuce:empty{display:none}
+#coach-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#coach-btns:empty{display:none}
+.coach-btn{border:none;border-radius:14px;padding:13px;font-size:15px;font-weight:800;background:var(--accent);color:var(--accent-text,#fff)}
+.coach-btn.alt{background:var(--surface-muted);color:var(--text)}
+.coach-btn.rouge{background:#e23b3b;color:#fff}
+@media (prefers-reduced-motion:reduce){#coach-trou,#coach-bulle{transition:none}}
 </style>
 </head>
 <body>
@@ -685,6 +710,7 @@ body{overflow-x:hidden}
     <div class="card">
       <h2>Version de l’application</h2>
       <div class="mois-info" id="ver-info"></div>
+      <button class="btn" id="b-guide">🎓 Revoir la visite guidée</button>
       <button class="btn" id="b-histo-maj">📜 Historique des mises à jour</button>
       <button class="btn" id="b-maj">🔄 Forcer la mise à jour</button>
       <p class="hint">Vide le cache de l’application et recharge la dernière version. Tes dépenses ne sont pas touchées.</p>
@@ -866,6 +892,19 @@ body{overflow-x:hidden}
   </div>
   <div id="nv-corps"></div>
   <button class="primary" id="nv-ok">Compris</button>
+</div>
+
+<!-- Visite guidée en direct -->
+<div id="coach" hidden>
+  <div id="coach-trou"></div>
+  <div id="coach-main" aria-hidden="true">👆</div>
+  <div id="coach-bulle" role="dialog" aria-live="polite" aria-labelledby="coach-t">
+    <div class="coach-haut"><div id="coach-dots"></div><button id="coach-passer">Passer</button></div>
+    <b id="coach-t"></b>
+    <p id="coach-x"></p>
+    <p id="coach-astuce"></p>
+    <div id="coach-btns"></div>
+  </div>
 </div>
 
 <!-- Page Économies : électrique vs essence -->
@@ -2085,7 +2124,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.7 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.9 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2792,36 +2831,80 @@ allerOnglet = function (nom) {
 };
 $$('.tabbar .t').forEach(function (b) { b.onclick = function () { allerOnglet(b.dataset.tab); }; });
 
-/* Le geste lui-même */
+/* Le geste lui-même : trois zones fixes sur l'écran
+   - quart du haut : mois précédent / suivant
+   - milieu : Tout ⇄ Véhicule (Accueil, Stats ; mois si la vue voiture est éteinte),
+              Mois / Année / Tout (Historique), sous-onglets (Réglages)
+   - quart du bas : Accueil ⇄ Stats ⇄ Historique ⇄ Réglages
+   Les gestes ne partent pas à moins de 24 px des bords (le « retour » d'Android y vit). */
+var NOMS_ONGLETS = { home: 'Accueil', stats: 'Stats', histo: 'Historique', reglages: 'Réglages' };
+var PORTEES = ['mois', 'annee', 'tout'], NOMS_PORTEES = { mois: 'Mois', annee: 'Année', tout: 'Tout' };
+function ordreSous() { return $$('#subtabs button').map(function (b) { return b.dataset.sub; }); }
+function sousActif() { var b = $('#subtabs button.on'); return b ? b.dataset.sub : 'mois'; }
+function nomSous(n) { var b = $('#subtabs button[data-sub="' + n + '"]'); return b ? b.textContent.replace(/^\W+/, '').trim() : n; }
+function zoneDe(y) { var H = innerHeight; return y < H * 0.25 ? 'haut' : y > H * 0.75 ? 'bas' : 'milieu'; }
+function modeGeste(zone, o) {
+  if (zone === 'bas') return 'onglet';
+  if (zone === 'haut') return o === 'reglages' ? 'sous' : 'mois';
+  if (o === 'home' || o === 'stats') return voitOn() ? 'vue' : 'mois';
+  if (o === 'histo') return 'portee';
+  if (o === 'reglages') return 'sous';
+  return null;
+}
+function cibleGeste(mode) { return mode === 'vue' ? cibleVue() : document.querySelector('.tab.active'); }
+function voisin(mode, sens) {
+  var o = ongletActif(), l, i;
+  if (mode === 'vue') { var c = o === 'home' ? vueHome : statsVue; return sens > 0 ? (c === 'tout' ? '🚗 Véhicule' : null) : (c === 'voiture' ? '🏠 Tout' : null); }
+  if (mode === 'mois') return capitaliser(nomMois(decalerMois(moisAffiche, sens)));
+  if (mode === 'onglet') { i = ORDRE_ONGLETS.indexOf(o) + sens; return i >= 0 && i < ORDRE_ONGLETS.length ? NOMS_ONGLETS[ORDRE_ONGLETS[i]] : null; }
+  if (mode === 'portee') { i = PORTEES.indexOf(filtre.portee) + sens; return i >= 0 && i < PORTEES.length ? NOMS_PORTEES[PORTEES[i]] : null; }
+  if (mode === 'sous') { l = ordreSous(); i = l.indexOf(sousActif()) + sens; return i >= 0 && i < l.length ? nomSous(l[i]) : null; }
+  return null;
+}
+function appliquerGeste(mode, sens, depart) {
+  try { document.dispatchEvent(new CustomEvent('pilote-geste', { detail: mode })); } catch (e) {}
+  var tab = function () { return document.querySelector('.tab.active'); }, i, l;
+  if (mode === 'mois') return changerMois(sens, depart);
+  if (mode === 'vue') return changerVue(sens, depart);
+  if (mode === 'onglet') { i = ORDRE_ONGLETS.indexOf(ongletActif()) + sens; var n = ORDRE_ONGLETS[i]; return basculer(tab, sens, function () { allerOngletBase(n); }, depart); }
+  if (mode === 'portee') { i = PORTEES.indexOf(filtre.portee) + sens; var pv = PORTEES[i]; return basculer(tab, sens, function () { filtre.portee = pv; $$('#h-portee button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === pv); }); renderHisto(); }, depart); }
+  if (mode === 'sous') { l = ordreSous(); i = l.indexOf(sousActif()) + sens; var sv = l[i]; return basculer(tab, sens, function () { allerSous(sv); window.scrollTo({ top: 0 }); }, depart); }
+}
+var ind = null;
+function indicateur(txt, y, op) {
+  if (!ind) { ind = document.createElement('div'); ind.id = 'geste-ind'; document.body.appendChild(ind); }
+  if (!txt) { ind.style.opacity = 0; return; }
+  ind.textContent = txt; ind.style.top = Math.max(70, Math.min(innerHeight - 140, y - 22)) + 'px'; ind.style.opacity = op;
+}
 var gl = null;
 document.addEventListener('touchstart', function (e) {
   gl = null;
   if (e.touches.length !== 1 || fenetreOuverte() || enTransition) return;
   if (document.querySelector('.wiz.on')) return;
-  var t = e.target, enTete = !!t.closest('#top .month-nav');
-  if (!enTete && t.closest('input, select, textarea, .qrow, .imp-wrap, .tabbar, .eco-table-w')) return;
-  var o = ongletActif();
-  if (!enTete && o !== 'home' && o !== 'stats') return;
-  var mode = enTete || !voitOn() ? 'mois' : 'vue';
-  gl = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), mode: mode, axe: null, dx: 0, el: mode === 'mois' ? cibleMois() : cibleVue() };
+  var t = e.target, p = e.touches[0];
+  if (t.closest('#coach-bulle')) return;
+  if (p.clientX < 24 || p.clientX > innerWidth - 24) return;
+  if (t.closest('input, select, textarea, .qrow, .imp-wrap, .eco-table-w, .sheet, .dlg')) return;
+  var zone = zoneDe(p.clientY), mode = modeGeste(zone, ongletActif());
+  if (!mode) return;
+  gl = { x: p.clientX, y: p.clientY, t: Date.now(), zone: zone, mode: mode, axe: null, dx: 0, el: cibleGeste(mode) };
 }, { passive: true });
 document.addEventListener('touchmove', function (e) {
   if (!gl) return;
   var p = e.touches[0], dx = p.clientX - gl.x, dy = p.clientY - gl.y;
   if (!gl.axe) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; gl.axe = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'; }
   if (gl.axe !== 'x') return;
-  /* résistance aux bords : pas de vue « avant Tout » ni « après Véhicule » */
-  var bloque = gl.mode === 'vue' && ((dx > 0 && (ongletActif() === 'home' ? vueHome : statsVue) === 'tout') || (dx < 0 && (ongletActif() === 'home' ? vueHome : statsVue) === 'voiture'));
-  gl.dx = bloque ? dx * 0.25 : dx;
+  var sens = dx < 0 ? 1 : -1, nv = voisin(gl.mode, sens);
+  gl.cible = nv; gl.dx = nv ? dx : dx * 0.25;
   poser(gl.el, gl.dx);
+  indicateur(nv ? (sens > 0 ? nv + '  ›' : '‹  ' + nv) : '', gl.y, Math.min(1, Math.abs(dx) / 70));
 }, { passive: true });
 function finGeste(annule) {
-  var g = gl; gl = null;
+  var g = gl; gl = null; indicateur('');
   if (!g || g.axe !== 'x') return;
   var v = Math.abs(g.dx) / Math.max(1, Date.now() - g.t), sens = g.dx < 0 ? 1 : -1;
-  if (!annule && (Math.abs(g.dx) > innerWidth * 0.22 || (v > 0.45 && Math.abs(g.dx) > 30))) {
-    if (g.mode === 'mois') changerMois(sens, g.dx); else changerVue(sens, g.dx);
-  } else anim(g.el, g.dx, 0, 260, EASE_OUT).then(function () { poser(g.el, 0); });
+  if (!annule && g.cible && (Math.abs(g.dx) > innerWidth * 0.22 || (v > 0.45 && Math.abs(g.dx) > 30))) appliquerGeste(g.mode, sens, g.dx);
+  else anim(g.el, g.dx, 0, 260, EASE_OUT).then(function () { poser(g.el, 0); });
 }
 document.addEventListener('touchend', function () { finGeste(false); }, { passive: true });
 document.addEventListener('touchcancel', function () { finGeste(true); }, { passive: true });
@@ -3047,8 +3130,13 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.7', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.9', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
+  { v: '2.9', d: '4 déc. 2026', t: [
+    ['Visite guidée en direct', 'Une zone éclairée et une main qui glisse pour de vrai dans l’appli. Puis, si tu veux, l’activation du suivi voiture et le remplissage des réglages champ par champ, jusqu’à ta première recharge.']] },
+  { v: '2.8', d: '4 déc. 2026', t: [
+    ['Trois zones de geste', 'Quart du haut : les mois. Milieu : Tout ⇄ Véhicule (Historique : Mois / Année / Tout, Réglages : sous-onglets). Quart du bas : les pages.'],
+    ['Guide de bienvenue', 'À la première ouverture, avec la présentation du suivi voiture. À revoir dans Réglages › Données.']] },
   { v: '2.7', d: '4 déc. 2026', t: [
     ['Historique des mises à jour', 'De retour dans Réglages › Données, avec celles du Cockpit et de Mes dépenses. Les nouveautés s’affichent une fois après chaque mise à jour.']] },
   { v: '2.6', d: '4 déc. 2026', t: [
@@ -3108,6 +3196,153 @@ function nouveautesAuto() {
   setTimeout(function () { ouvrirNouveautes(vu, false); }, 600); return true;
 }
 
+/* =====================================================================
+   VISITE GUIDÉE EN DIRECT (accueil, première ouverture)
+   Un voile avec une zone éclairée, une main qui glisse pour de vrai,
+   puis la mise en route du suivi voiture, champ par champ.
+   ===================================================================== */
+var CLE_GUIDE = 'piloteGuideVu';
+var coach = { l: [], i: 0, actif: false, minuteurs: [], nettoyer: [], boucle: null };
+function cT(fn, ms) { var t = setTimeout(fn, ms); coach.minuteurs.push(t); return t; }
+function cEcoute(el, ev, fn) { if (!el) return; el.addEventListener(ev, fn); coach.nettoyer.push(function () { el.removeEventListener(ev, fn); }); }
+function cVider() {
+  coach.minuteurs.forEach(clearTimeout); coach.minuteurs = [];
+  coach.nettoyer.forEach(function (f) { try { f(); } catch (e) {} }); coach.nettoyer = [];
+  var m = $('#coach-main'); if (m && m.getAnimations) m.getAnimations().forEach(function (a) { a.cancel(); }); if (m) m.style.opacity = 0;
+}
+function allerAccueil(vue) { if (moisAffiche !== moisCourant) { moisAffiche = moisCourant; render(); } allerOngletBase('home'); vueHome = vue || 'tout'; renderVueSeg(); renderVoiture(); renderCmp(); window.scrollTo({ top: 0 }); }
+
+/* ---------- Les étapes ---------- */
+function etapesBase() {
+  var on = voitOn();
+  return [
+    { centre: true, prep: function () { allerAccueil('tout'); }, titre: 'Bienvenue dans Pilote 👋', texte: 'Tes dépenses en CHF, au même endroit, et rien ne quitte ton téléphone. Je te montre l’essentiel en direct.', btn: 'C’est parti' },
+    { zone: 'haut', titre: 'Changer de mois', texte: 'Glisse dans le haut de l’écran : vers la droite pour le mois précédent, vers la gauche pour le suivant.', demo: 'mois', attendre: 'mois' },
+    { zone: 'milieu', prep: function () { allerAccueil('tout'); }, titre: on ? 'Tout ⇄ 🚗 Véhicule' : 'Le milieu de l’écran', texte: on ? 'Au milieu, glisse vers la gauche pour voir ta voiture, vers la droite pour revenir à tout.' : 'Au milieu, glisser change aussi de mois. Avec le suivi voiture, il passera de Tout à 🚗 Véhicule.', demo: on ? 'vue' : 'mois', attendre: on ? 'vue' : 'mois' },
+    { zone: 'bas', prep: function () { allerAccueil('tout'); }, titre: 'Changer de page', texte: 'En bas, glisse pour aller de l’Accueil aux Stats, à l’Historique et aux Réglages.', demo: 'onglet', attendre: 'onglet' },
+    { cible: '#quick', prep: function () { allerAccueil('tout'); }, titre: 'Une dépense en 2 secondes', texte: 'Écris ou dicte comme tu parles : montant, lieu, date et catégorie sont reconnus. Touche ↵ pour l’ajouter.', saisie: 'Migros 23.90 hier', btn: 'Suivant' },
+    { centre: true, prep: function () { allerAccueil('tout'); }, titre: '🚗 Tu as une voiture ?', texte: on
+        ? 'Ton suivi voiture est déjà actif. On vérifie ensemble tes réglages ?'
+        : 'Active le suivi voiture : recharges en kWh et CHF/kWh, compteur du mois, prix moyen, et ce que tu économises face à l’essence. Je t’aide à tout remplir.',
+      boutons: [[on ? 'Vérifier mes réglages' : '🚗 Activer le suivi voiture', 'rouge', function () { if (!voitOn()) { vcfg.actif = true; sauverV(); toutRedessiner(); toast('🚗 Suivi voiture activé'); } coachAjouter(etapesVoiture()); coachSuivant(); }],
+                [on ? 'Non, c’est bon' : 'Pas maintenant', 'alt', function () { coachAjouter(on ? etapesFin() : etapesRefus()); coachSuivant(); }]] }
+  ];
+}
+function etapesVoiture() {
+  var reg = function () { allerOngletBase('reglages'); allerSous('vehicule'); };
+  return [
+    { cible: '#v-modele', prep: reg, titre: 'Ton modèle', texte: 'Écris le modèle de ta voiture, par exemple « Model Y ».', attendreChange: '#v-modele', btn: 'Suivant' },
+    { cible: '#v-type', prep: reg, titre: 'Électrique ou thermique ?', texte: 'Touche le bon choix : les unités s’adaptent (kWh ou litres).', attendreClic: '#v-type button', btn: 'Suivant' },
+    { cible: '#v-cons', prep: reg, titre: 'Consommation moyenne', texte: function () { return ice() ? 'Combien de litres aux 100 km ? Ta voiture l’affiche dans son ordinateur de bord.' : 'Combien de kWh aux 100 km ? Ta voiture l’affiche (ex. 17.5).'; }, attendreChange: '#v-cons', btn: 'Suivant' },
+    { cible: function () { return $('#v-alt1').closest('.card'); }, prep: reg, titre: 'Le comparatif', texte: function () { return ice() ? 'Pour comparer avec une électrique : sa consommation et le prix du kWh.' : 'Pour comparer avec une voiture à essence : sa consommation et le prix du litre. Les valeurs proposées conviennent déjà.'; }, btn: 'Suivant' },
+    { cible: '#f-voit', prep: function () { allerAccueil('voiture'); ouvrirSheet(null, { categorie: 'Véhicule', vtype: 'Recharge' }); }, titre: function () { return ice() ? 'Ton premier plein' : 'Ta première recharge'; }, texte: function () { return 'Entre les ' + U() + ' et le prix par ' + U() + ' : le montant se calcule tout seul. Ajoute la station en haut, puis touche Enregistrer.'; }, attendreAjout: true, btn: 'Plus tard', fin: function () { if ($('#sheet') && $('#sheet').classList.contains('on')) fermerSheet(); } }
+  ].concat(etapesFin());
+}
+function etapesFin() {
+  return [{ cible: '.gauge-card', prep: function () { allerAccueil('voiture'); }, titre: 'Ton tableau de bord voiture 🎉', texte: 'Compteur du mois, kWh, prix moyen et comparatif électrique / essence. Glisse au milieu pour revenir à Tout.', btn: 'Terminer' }];
+}
+function etapesRefus() {
+  return [{ cible: '.tabbar .t[data-tab=reglages]', prep: function () { allerAccueil('tout'); }, titre: 'Quand tu veux', texte: 'Le suivi voiture s’active dans Réglages › 🚗 Véhicule. La visite se rejoue depuis Réglages › Données. Bonne utilisation !', btn: 'Terminer' }];
+}
+
+/* ---------- Moteur ---------- */
+function valeur(x) { return typeof x === 'function' ? x() : x; }
+function coachAjouter(l) { coach.l = coach.l.slice(0, coach.i + 1).concat(l); }
+function ouvrirGuide() {
+  try { localStorage.setItem(CLE_GUIDE, String(Date.now())); localStorage.setItem(CLE_VU, VERSION_NUM); } catch (e) {}
+  coach.l = etapesBase(); coach.i = 0; coach.actif = true;
+  $('#coach').hidden = false; requestAnimationFrame(function () { $('#coach').classList.add('on'); });
+  clearInterval(coach.boucle); coach.boucle = setInterval(placerCoach, 250);
+  afficherEtape();
+}
+function fermerGuide() {
+  cVider(); var e = coach.l[coach.i]; if (e && e.fin) e.fin();
+  coach.actif = false; clearInterval(coach.boucle);
+  $('#coach').classList.remove('on'); setTimeout(function () { if (!coach.actif) $('#coach').hidden = true; }, 300);
+  var q = $('#quick'); if (q && q.dataset.coach) { q.value = ''; delete q.dataset.coach; q.dispatchEvent(new Event('input')); }
+}
+function coachSuivant() {
+  var e = coach.l[coach.i]; cVider(); if (e && e.fin) e.fin();
+  if (coach.i >= coach.l.length - 1) { fermerGuide(); return; }
+  coach.i++; afficherEtape();
+}
+function rectZone(z) { var H = innerHeight, W = innerWidth; var y0 = z === 'haut' ? 0 : z === 'milieu' ? H * 0.25 : H * 0.75; return { left: 8, top: y0 + 6, width: W - 16, height: H * (z === 'milieu' ? 0.5 : 0.25) - 12 }; }
+function cibleEl(e) { var c = valeur(e.cible); return typeof c === 'string' ? $(c) : c; }
+function placerCoach() {
+  if (!coach.actif) return;
+  var e = coach.l[coach.i]; if (!e) return;
+  var W = innerWidth, H = innerHeight, trou = $('#coach-trou'), bul = $('#coach-bulle'), r;
+  if (e.centre) r = { left: W / 2, top: H / 2, width: 0, height: 0 };
+  else if (e.zone) r = rectZone(e.zone);
+  else { var el = cibleEl(e); if (!el) return; var b = el.getBoundingClientRect(); r = { left: b.left - 6, top: b.top - 6, width: b.width + 12, height: b.height + 12 }; }
+  trou.style.left = r.left + 'px'; trou.style.top = r.top + 'px'; trou.style.width = r.width + 'px'; trou.style.height = r.height + 'px';
+  trou.style.borderRadius = e.zone ? '22px' : '16px';
+  var bh = bul.offsetHeight, top;
+  if (e.centre) top = (H - bh) / 2;
+  else if (e.zone === 'haut') top = H * 0.25 + 14;
+  else if (e.zone === 'milieu') top = Math.max(10, H * 0.25 - bh - 10);
+  else if (e.zone === 'bas') top = H * 0.75 - bh - 14;
+  else { var dessus = r.top - 12, dessous = H - (r.top + r.height) - 12; top = dessous >= bh || dessous >= dessus ? r.top + r.height + 12 : r.top - bh - 12; }
+  bul.style.top = Math.max(10, Math.min(H - bh - 10, top)) + 'px';
+}
+function afficherEtape() {
+  var e = coach.l[coach.i]; if (!e) return fermerGuide();
+  if (e.prep) e.prep();
+  var bul = $('#coach-bulle');
+  $('#coach-dots').innerHTML = coach.l.map(function (_, i) { return '<i class="' + (i <= coach.i ? 'on' : '') + '"></i>'; }).join('');
+  $('#coach-t').textContent = valeur(e.titre); $('#coach-x').textContent = valeur(e.texte);
+  var bt = $('#coach-btns'); bt.innerHTML = '';
+  (e.boutons || (e.btn ? [[e.btn, '', coachSuivant]] : [])).forEach(function (x) {
+    var b = document.createElement('button'); b.textContent = x[0]; b.className = 'coach-btn ' + (x[1] || ''); b.onclick = x[2]; bt.appendChild(b);
+  });
+  if (e.attendre && !e.btn) { var s = document.createElement('button'); s.textContent = 'Suivant'; s.className = 'coach-btn alt'; s.onclick = coachSuivant; bt.appendChild(s); }
+  $('#coach-astuce').textContent = '';
+  bul.classList.remove('entre'); void bul.offsetWidth; bul.classList.add('entre');
+  var el = !e.centre && !e.zone ? cibleEl(e) : null;
+  if (el) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }
+  cT(placerCoach, 30); cT(placerCoach, 400); cT(placerCoach, 800);
+  /* Démonstration en direct des gestes */
+  if (e.demo) demoGeste(e.zone, e.demo);
+  if (e.attendre) cEcoute(document, 'pilote-geste', function (ev) { if (ev.detail === e.attendre && !coach.enDemo) { $('#coach-astuce').textContent = '👍 Bravo !'; cT(coachSuivant, 900); } });
+  if (e.attendreChange) { var ch = $(e.attendreChange), v0 = ch ? ch.value : '', fait = false, ok = function () { if (fait || !ch || ch.value === v0 || ch.value === '') return; fait = true; $('#coach-astuce').textContent = '👍 Noté !'; cT(coachSuivant, 600); }; cEcoute(ch, 'change', ok); cEcoute(ch, 'blur', ok); }
+  if (e.attendreClic) $$(e.attendreClic).forEach(function (b) { cEcoute(b, 'click', function () { cT(coachSuivant, 700); }); });
+  if (e.attendreAjout) { var n0 = depenses.length, t = setInterval(function () { if (depenses.length > n0) { clearInterval(t); $('#coach-astuce').textContent = '👍 Enregistrée !'; cT(coachSuivant, 700); } }, 300); coach.nettoyer.push(function () { clearInterval(t); }); }
+  if (e.saisie) demoSaisie(e.saisie);
+}
+/* La main glisse dans la zone, et l'appli bouge vraiment */
+function mainGlisse(y, versGauche, ms) {
+  var m = $('#coach-main'), W = innerWidth, a = versGauche ? W * 0.72 : W * 0.28, b = versGauche ? W * 0.28 : W * 0.72;
+  m.style.top = (y - 20) + 'px';
+  if (!m.animate) return;
+  m.animate([{ transform: 'translate3d(' + a + 'px,0,0) scale(1)', opacity: 0 }, { transform: 'translate3d(' + a + 'px,0,0) scale(.9)', opacity: 1, offset: 0.15 }, { transform: 'translate3d(' + b + 'px,0,0) scale(.9)', opacity: 1, offset: 0.75 }, { transform: 'translate3d(' + b + 'px,0,0) scale(1)', opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+}
+function demoGeste(zone, mode) {
+  var r = rectZone(zone), y = r.top + r.height / 2;
+  /* mois : d'abord vers la droite (mois précédent) puis retour ; vue et pages : vers la gauche puis retour */
+  var premier = mode === 'mois' ? -1 : 1;
+  coach.enDemo = true;
+  cT(function () { mainGlisse(y, premier > 0, 1100); }, 500);
+  cT(function () { appliquerGeste(mode, premier); }, 1250);
+  cT(function () { mainGlisse(y, premier < 0, 1100); }, 2300);
+  cT(function () { appliquerGeste(mode, -premier); }, 3050);
+  cT(function () { coach.enDemo = false; $('#coach-astuce').textContent = 'À toi ! Glisse dans la zone éclairée.'; placerCoach(); }, 3700);
+  var tour = function () { mainGlisse(y, premier > 0, 1400); cT(tour, 3200); };
+  cT(tour, 4200);
+}
+function demoSaisie(txt) {
+  var q = $('#quick'); if (!q) return; q.dataset.coach = '1'; q.value = ''; var i = 0;
+  var tape = function () { if (!coach.actif) return; i++; q.value = txt.slice(0, i); q.dispatchEvent(new Event('input')); if (i < txt.length) cT(tape, 90); else cT(function () { placerCoach(); }, 100); };
+  cT(tape, 600);
+  coach.nettoyer.push(function () { if (q.dataset.coach) { q.value = ''; delete q.dataset.coach; q.dispatchEvent(new Event('input')); } });
+}
+$('#coach-passer').onclick = fermerGuide;
+$('#b-guide').onclick = function () { ouvrirGuide(); };
+function guideAuto() {
+  var vu = null; try { vu = localStorage.getItem(CLE_GUIDE); } catch (e) {}
+  if (vu) return false;
+  setTimeout(ouvrirGuide, 600); return true;
+}
+
 /* ---------- Démarrage ---------- */
 reprendreReglagesCockpit();
 reconstruireApprentissage();
@@ -3122,6 +3357,7 @@ majVersion();
 appliquerRecurrentes();
 render();
 if (migrationAuto()) { /* l'intégration du Cockpit passe avant le reste */ }
+else if (guideAuto()) { /* guide de bienvenue */ }
 else if (nouveautesAuto()) { /* nouveautés après une mise à jour */ }
 else if (!salaireCfg && !localStorage.getItem(K.cfgAsk)) setTimeout(ouvrirCfg, 500);
 else bilanAuto();
