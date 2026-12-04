@@ -1994,7 +1994,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.1 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.2 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2632,6 +2632,56 @@ async function renderCopies() {
     };
   });
 }
+
+/* =====================================================================
+   GLISSER : Tout ⇄ Véhicule, et changement de mois
+   - sur le mois affiché (en-tête) : mois précédent / suivant, partout
+   - Accueil et Stats, vue voiture active : Tout ⇄ Véhicule
+   - Accueil et Stats, vue voiture désactivée : mois précédent / suivant
+   ===================================================================== */
+var glisse = null;
+function fenetreOuverte() { return !!document.querySelector('.sheet.on, .dlg.on, .wiz.on'); }
+function ongletActif() { var t = document.querySelector('.tab.active'); return t ? t.id.replace('tab-', '') : ''; }
+function animerGlisse(el, sens) {
+  try { if (el && el.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) el.animate([{ transform: 'translateX(' + (sens * 28) + 'px)', opacity: 0.35 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.3,1)' }); } catch (e) {}
+}
+function changerMois(sens) {
+  moisAffiche = decalerMois(moisAffiche, sens); render();
+  animerGlisse($('#mois-titre'), sens); animerGlisse(document.querySelector('.tab.active'), sens);
+  try { navigator.vibrate && navigator.vibrate(6); } catch (e) {}
+}
+function changerVue(sens) {
+  var onglet = ongletActif(), voiture = sens > 0;
+  if (onglet === 'home') {
+    if ((vueHome === 'voiture') === voiture) return;
+    vueHome = voiture ? 'voiture' : 'tout'; renderVueSeg(); renderVoiture(); renderCmp();
+    animerGlisse(voiture ? $('#vue-voiture') : $('#vue-tout'), sens);
+  } else {
+    if ((statsVue === 'voiture') === voiture) return;
+    statsVue = voiture ? 'voiture' : 'tout'; renderVueSeg(); renderStats();
+    animerGlisse(document.querySelector('#tab-stats'), sens);
+  }
+  window.scrollTo({ top: 0 });
+  try { navigator.vibrate && navigator.vibrate(6); } catch (e) {}
+}
+document.addEventListener('touchstart', function (e) {
+  glisse = null;
+  if (e.touches.length !== 1 || fenetreOuverte()) return;
+  var t = e.target, enTete = !!t.closest('#top .month-nav');
+  if (!enTete && t.closest('input, select, textarea, .qrow, .imp-wrap, .tabbar')) return;
+  var o = ongletActif();
+  if (!enTete && o !== 'home' && o !== 'stats') return;
+  glisse = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), enTete: enTete };
+}, { passive: true });
+document.addEventListener('touchend', function (e) {
+  var g = glisse; glisse = null;
+  if (!g || fenetreOuverte()) return;
+  var p = e.changedTouches[0], dx = p.clientX - g.x, dy = p.clientY - g.y;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - g.t > 800) return;
+  var sens = dx < 0 ? 1 : -1;   /* vers la gauche = suivant (Véhicule / mois suivant) */
+  if (g.enTete || !voitOn()) changerMois(sens); else changerVue(sens);
+}, { passive: true });
+document.addEventListener('touchcancel', function () { glisse = null; }, { passive: true });
 
 /* ---------- Import : sauvegardes Pilote 1, Cockpit et Pilote 2 ---------- */
 function jsonOu(t, def) { try { var v = typeof t === 'string' ? JSON.parse(t) : t; return v == null ? def : v; } catch (e) { return def; } }
