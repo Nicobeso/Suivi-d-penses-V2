@@ -2135,7 +2135,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.11 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.12 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2885,7 +2885,9 @@ var ind = null;
 function indicateur(txt, y, op) {
   if (!ind) { ind = document.createElement('div'); ind.id = 'geste-ind'; document.body.appendChild(ind); }
   if (!txt) { ind.style.opacity = 0; return; }
-  ind.textContent = txt; ind.style.top = Math.max(70, Math.min(innerHeight - 140, y - 22)) + 'px'; ind.style.opacity = op;
+  /* jamais sous le doigt : au-dessus quand le doigt est en bas, en dessous quand il est en haut */
+  var H = innerHeight, haut = y > H / 2 ? y - 130 : y + 90;
+  ind.textContent = txt; ind.style.top = Math.max(12, Math.min(H - 150, haut)) + 'px'; ind.style.opacity = op;
 }
 var gl = null;
 document.addEventListener('touchstart', function (e) {
@@ -3141,8 +3143,9 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.11', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.12', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
+  { v: '2.12', d: '4 déc. 2026', t: [['Étiquette de destination', 'Pendant un glissement, l’étiquette « Stats › » s’affiche au-dessus ou en dessous de ton doigt, jamais dessous.']] },
   { v: '2.11', d: '4 déc. 2026', t: [['Correctif', 'La barre du bas ne sort plus de l’écran en passant d’une page à l’autre.']] },
   { v: '2.10', d: '4 déc. 2026', t: [['Page active bien visible', 'En bas, l’icône de la page où tu te trouves est en couleur, agrandie, sur une pastille verte avec un trait au-dessus ; les autres sont grisées.']] },
   { v: '2.9', d: '4 déc. 2026', t: [
