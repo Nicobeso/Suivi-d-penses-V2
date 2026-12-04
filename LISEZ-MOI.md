@@ -1,32 +1,20 @@
-# Pilote 1.0.1 : Mes dépenses + Model Y Cockpit
+# Pilote 2.0 : Mes dépenses + voiture
 
-Pilote réunit tes deux applis dans une seule PWA :
+Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voiture**.
 
-- **Accueil commun** : total du mois budgétaire (calculé avec ta date de salaire), répartition quotidien / voiture, projection de fin de mois, budgets, recharges, top catégories et graphique sur 6 mois.
-- **Mes dépenses 4.6** et **Cockpit 14.2.0** sont intégrés tels quels, avec toutes leurs fonctions. On passe de l'un à l'autre avec le sélecteur en haut.
-- **Actions rapides** : dépense, dictée, photo de quittance et recharge, directement depuis l'accueil.
-- **Anti-doublons** : une recharge notée dans les deux applis n'est comptée qu'une seule fois.
-- **Passerelle** : copie en un geste les frais du Cockpit dans Mes dépenses (catégorie Transport).
-- **Sauvegarde complète** : un seul fichier JSON contient tout. « Restaurer » accepte aussi les anciens exports des deux applis et fusionne sans rien effacer.
-- **Copies automatiques** : une copie par jour, plus une avant chaque opération sensible (les 20 dernières restent sur le téléphone).
+- Réglages › 🚗 Véhicule : activer la vue voiture, modèle, électrique ou thermique, consommation, comparatif, étalement des gros frais, import CSV/Excel.
+- Catégorie 🚗 Véhicule : formulaire adapté (Recharge/Plein, Entretien, Pneus, Assurance, Autres frais ; kWh × CHF/kWh = montant ; stations favorites ; étalement sur N mois).
+- Accueil : onglets en haut 🏠 Tout / 🚗 Véhicule. Sur Tout, comparatif électrique/essence. Sur Véhicule : compteur, kWh, prix moyen, coût aux 100 km, stations.
+- Saisie express et dictée : « Recharge Bevaix 45 kWh 13.50 » est reconnu.
+- Stats : Tout / Véhicule. Historique : filtre Véhicule.
+- Données : export JSON complet (dépenses + véhicule + copie brute de l'ancien Cockpit), copies automatiques sur le téléphone avec retour en arrière.
+- OCR supprimé.
 
-## Tes données
+## Données de l'ancien Cockpit
+Au premier lancement, l'appli propose de les intégrer. Les doublons probables sont à valider avant la fusion.
+L'ancien stockage du Cockpit n'est jamais modifié. Une copie complète est faite juste avant l'intégration.
 
-Les clés de stockage n'ont pas changé (`depenses`, `budgets`, `myc_entries_final_v11`…).
-Si Pilote est hébergé sur le même compte GitHub (nicobeso.github.io), il retrouve automatiquement les données de tes deux anciennes applis.
-Garde les anciennes applis jusqu'à ce que tu aies vérifié que tout est là.
-
-## Mise en ligne (GitHub Pages)
-
-1. Crée un dépôt **Pilote** sur le compte Nicobeso.
-2. Envoie tous les fichiers du zip à la racine (Add file > Upload files). Il n'y a aucun dossier : tout se fait depuis le téléphone.
-3. Settings > Pages > Branch `main` / root.
-4. Ouvre https://nicobeso.github.io/Pilote/ puis « Installer l'application ».
-
-## Nouvelle version
-
-Change `CACHE` dans `sw.js` (pilote-v2…) et `PILOTE_VERSION` dans `index.html`.
-Pour mettre à jour un module : remplace `depenses.html` ou `cockpit.html`.
-Les versions intégrées ont un petit « pont » en fin de script (`window.__pilote`) et n'enregistrent plus leur propre service worker.
-
-Un module ouvert seul (`depenses.html`) renvoie vers Pilote. Ajoute `?seul=1` pour l'afficher seul.
+## Mise en ligne
+Remplace les fichiers du dépôt par ceux du zip (tout à la racine).
+Les fichiers `depenses.html`, `cockpit.html`, `depenses-192.png` et `cockpit-192.png` de la version 1 ne servent plus : tu peux les supprimer.
+À chaque nouvelle version : changer `CACHE` dans `sw.js` et `APP_VERSION` dans `index.html`.

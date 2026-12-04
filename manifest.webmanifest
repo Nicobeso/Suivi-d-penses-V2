@@ -1,7 +1,7 @@
 {
-  "name": "Pilote · dépenses & Model Y",
+  "name": "Pilote · dépenses & voiture",
   "short_name": "Pilote",
-  "description": "Mes dépenses et le Cockpit de la Model Y réunis : accueil commun, passerelle, sauvegarde complète. Montants en CHF.",
+  "description": "Mes dépenses et ta voiture au même endroit : budgets, recharges, comparatif électrique/essence. Montants en CHF.",
   "lang": "fr-CH",
   "id": "./",
   "start_url": "./",
@@ -10,15 +10,34 @@
   "orientation": "portrait",
   "background_color": "#0B0F14",
   "theme_color": "#0E1319",
-  "categories": ["finance", "productivity"],
-  "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  "categories": [
+    "finance",
+    "productivity"
   ],
-  "shortcuts": [
-    { "name": "Mes dépenses", "short_name": "Dépenses", "url": "./?app=depenses", "icons": [{ "src": "depenses-192.png", "sizes": "192x192" }] },
-    { "name": "Cockpit Model Y", "short_name": "Cockpit", "url": "./?app=cockpit", "icons": [{ "src": "cockpit-192.png", "sizes": "192x192" }] }
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

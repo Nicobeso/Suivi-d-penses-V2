@@ -1,11 +1,11 @@
 /* Service worker « Pilote » : réseau d'abord, cache en secours (hors ligne).
    Ne touche qu'à ses propres caches (« pilote-… ») : les anciennes applis du même compte GitHub ne sont pas dérangées.
-   À chaque nouvelle version : changer CACHE ici et PILOTE_VERSION dans index.html. */
-const CACHE = 'pilote-v2';
+   À chaque nouvelle version : changer CACHE ici et APP_VERSION dans index.html. */
+const CACHE = 'pilote-v3';
 const FICHIERS = [
   './', './index.html', './manifest.webmanifest', './icon.svg',
   './icon-192.png', './icon-512.png', './maskable-192.png', './maskable-512.png', './apple-touch-icon.png', './favicon-48.png',
-  './depenses.html', './cockpit.html', './recuperation.html', './depenses-192.png', './cockpit-192.png'
+  './recuperation.html'
 ];
 
 self.addEventListener('install', function (e) {
