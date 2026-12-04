@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" id="meta-theme-color" content="#1e6b38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
@@ -508,6 +508,16 @@ input.pave-actif{border-color:var(--accent)!important;box-shadow:0 0 0 3px color
 #edit-barre button{border:none;border-radius:12px;padding:9px 12px;font-weight:800;font-size:13.5px;background:rgba(255,255,255,.14);color:inherit}
 #edit-barre #edit-ok{background:var(--accent);color:#fff}
 body.en-edition .tabbar{opacity:.35;pointer-events:none}
+/* ---------- Ajout rapide & feuilles au-dessus des claviers ---------- */
+.sheet{bottom:var(--kb,0px);max-height:calc(94dvh - var(--kb,0px));transition:transform .28s cubic-bezier(.2,.8,.2,1),bottom .22s cubic-bezier(.2,.75,.25,1),max-height .22s}
+.sheet.avec-pave{bottom:var(--pave-h,300px);max-height:calc(100dvh - var(--pave-h,300px) - 12px - env(safe-area-inset-top));padding-bottom:16px;border-radius:26px}
+#rapide-backdrop{z-index:109}
+.rapide .quick input{font-size:17px;padding:14px}
+.rapide .preview{font-size:14px;min-height:40px}
+.rapide #rapide-v{margin-top:12px}
+.rapide .qbtn.mis-avant{border-color:#e23b3b;border-width:1.5px}
+.rapide-manuel{margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.rapide-manuel small{font-weight:600;color:var(--text-muted)}
 </style>
 </head>
 <body>
@@ -538,16 +548,6 @@ body.en-edition .tabbar{opacity:.35;pointer-events:none}
         <button id="banner-export">⬇ Exporter maintenant</button>
         <button class="alt" id="banner-plus-tard">Plus tard</button>
       </div>
-    </div>
-
-    <div class="card">
-      <h2>Ajout express</h2>
-      <form class="quick" id="quick-form" autocomplete="off">
-        <input type="text" id="quick" placeholder="Migros 23.90 hier…" enterkeyhint="done">
-        <button type="button" class="icon-btn" id="btn-voix" aria-label="Dicter" title="Dicter une dépense">🎙️</button>
-        <button type="submit" class="icon-btn go" aria-label="Ajouter">↵</button>
-      </form>
-      <div class="preview" id="preview">Écris ou dicte : le montant, le lieu, éventuellement « hier » ou une date.</div>
     </div>
 
     <div class="card">
@@ -982,6 +982,24 @@ body.en-edition .tabbar{opacity:.35;pointer-events:none}
   <div class="eb-txt"><b>✏️ Personnalisation</b><small>≡ pour glisser · ▲▼ pour déplacer · 🙈 pour masquer</small></div>
   <button type="button" id="edit-defaut">Par défaut</button>
   <button type="button" id="edit-ok">Terminé</button>
+</div>
+
+<!-- Ajout rapide (bouton +) -->
+<div class="backdrop" id="rapide-backdrop"></div>
+<div class="sheet rapide" id="rapide" role="dialog" aria-modal="true" aria-labelledby="rapide-t">
+  <div class="grip"></div>
+  <div class="sheet-head">
+    <h2 id="rapide-t">Nouvelle dépense</h2>
+    <button class="icon-btn" id="rapide-x" aria-label="Fermer" style="width:38px;height:38px;font-size:15px">✕</button>
+  </div>
+  <form class="quick" id="quick-form" autocomplete="off">
+    <input type="text" id="quick" placeholder="Migros 23.90 hier…" enterkeyhint="done" autocomplete="off" autocorrect="off">
+    <button type="button" class="icon-btn" id="btn-voix" aria-label="Dicter" title="Dicter une dépense">🎙️</button>
+    <button type="submit" class="icon-btn go" aria-label="Ajouter">↵</button>
+  </form>
+  <div class="preview" id="preview">Écris ou dicte : le montant, le lieu, éventuellement « hier » ou une date.</div>
+  <div class="qrow" id="rapide-v" hidden></div>
+  <button type="button" class="btn rapide-manuel" id="rapide-manuel">✍️ Ajout manuel <small>tous les champs</small></button>
 </div>
 
 <!-- Page Économies : électrique vs essence -->
@@ -1684,7 +1702,7 @@ function ouvrirSheet(id, preset) {
   if (!d) setTimeout(function () { $('#f-montant').focus(); }, 280);
 }
 function fermerSheet() { sheet.classList.remove('on'); backdrop.classList.remove('on'); idEdit = null; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
-$('#fab').onclick = function () { var surV = voitOn() && vueHome === 'voiture' && $('#tab-home').classList.contains('active'); ouvrirSheet(null, surV ? { categorie: 'Véhicule', vtype: 'Recharge' } : null); };
+
 $('#sheet-x').onclick = fermerSheet;
 backdrop.onclick = fermerSheet;
 $('#f-cats').addEventListener('click', function (e) { var b = e.target.closest('button[data-c]'); if (!b) return; catSel = b.dataset.c; catManuelle = true; dessinerCatsForm(); });
@@ -2201,7 +2219,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.15 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.16 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -3276,8 +3294,11 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.15', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.16', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
+  { v: '2.16', d: '4 déc. 2026', t: [
+    ['Nouvel ajout', 'Le ＋ ouvre la saisie rapide (texte ou dictée), avec tes stations si la voiture est active, et « Ajout manuel » en bas pour tous les champs. La carte « Ajout express » quitte l’accueil.'],
+    ['Plus rien de caché', 'Les formulaires remontent au-dessus du clavier du téléphone et du pavé numérique : chaque champ reste visible.']] },
   { v: '2.15', d: '4 déc. 2026', t: [['Affichages personnalisables', 'Appui long sur une carte : déplace-la (≡ ou ▲▼), masque-la ou réaffiche-la. Chaque vue garde sa disposition (Accueil Tout, Accueil Véhicule, Stats). « Par défaut » rétablit l’ordre d’origine.']] },
   { v: '2.14', d: '4 déc. 2026', t: [
     ['Pavé numérique simple', 'Montant, kWh, prix et mois se saisissent avec un grand pavé 0–9 maison, sans les icônes du clavier du téléphone. Appui long sur ⌫ pour tout effacer.'],
@@ -3374,7 +3395,7 @@ function etapesBase() {
     { zone: 'haut', titre: 'Changer de mois', texte: 'Glisse dans le haut de l’écran : vers la droite pour le mois précédent, vers la gauche pour le suivant.', demo: 'mois', attendre: 'mois' },
     { zone: 'milieu', prep: function () { allerAccueil('tout'); }, titre: on ? 'Tout ⇄ 🚗 Véhicule' : 'Le milieu de l’écran', texte: on ? 'Au milieu, glisse vers la gauche pour voir ta voiture, vers la droite pour revenir à tout.' : 'Au milieu, glisser change aussi de mois. Avec le suivi voiture, il passera de Tout à 🚗 Véhicule.', demo: on ? 'vue' : 'mois', attendre: on ? 'vue' : 'mois' },
     { zone: 'bas', prep: function () { allerAccueil('tout'); }, titre: 'Changer de page', texte: 'En bas, glisse pour aller de l’Accueil aux Stats, à l’Historique et aux Réglages.', demo: 'onglet', attendre: 'onglet' },
-    { cible: '#quick', prep: function () { allerAccueil('tout'); }, titre: 'Une dépense en 2 secondes', texte: 'Écris ou dicte comme tu parles : montant, lieu, date et catégorie sont reconnus. Touche ↵ pour l’ajouter.', saisie: 'Migros 23.90 hier', btn: 'Suivant' },
+    { cible: '#quick-form', prep: function () { allerAccueil('tout'); ouvrirRapide(true); }, fin: function () { fermerRapide(); }, titre: 'Une dépense en 2 secondes', texte: 'Le bouton ＋ en bas ouvre cette saisie : écris ou dicte comme tu parles, montant, lieu, date et catégorie sont reconnus. « Ajout manuel » ouvre tous les champs.', saisie: 'Migros 23.90 hier', btn: 'Suivant' },
     { centre: true, prep: function () { allerAccueil('tout'); }, titre: '🚗 Tu as une voiture ?', texte: on
         ? 'Ton suivi voiture est déjà actif. On vérifie ensemble tes réglages ?'
         : 'Active le suivi voiture : recharges en kWh et CHF/kWh, compteur du mois, prix moyen, et ce que tu économises face à l’essence. Je t’aide à tout remplir.',
@@ -3516,8 +3537,8 @@ function montrerPave(c) {
   var lbl = document.querySelector('label[for="' + c.id + '"]');
   $('#pave-champ').textContent = lbl ? lbl.textContent : '';
   $('#pave-point').disabled = PAVE_CHAMPS[c.id] === 0;
-  $('#pave').classList.add('on'); $('#sheet').classList.add('avec-pave');
-  setTimeout(function () { try { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 60);
+  $('#pave').classList.add('on'); majHauteurPave(); $('#sheet').classList.add('avec-pave');
+  setTimeout(function () { try { c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 260);
 }
 function cacherPave() {
   /* ne toucher aux classes que si nécessaire (sinon l'observateur se relance sans fin) */
@@ -3670,6 +3691,61 @@ document.addEventListener('pointermove', function (e) { if (appui && (Math.abs(e
 window.addEventListener('scroll', function () { if (appui) { clearTimeout(appui.t); appui = null; } }, { passive: true });
 document.addEventListener('click', function (e) { if (Date.now() - ignorerClic < 600 && e.target.closest('[data-bloc]')) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', function (e) { if (e.target.closest('[data-bloc]')) e.preventDefault(); });
+
+/* =====================================================================
+   AJOUT : le + ouvre d'abord la saisie rapide (texte ou dictée),
+   avec « Ajout manuel » en bas pour le formulaire complet.
+   Les feuilles restent toujours au-dessus du clavier et du pavé.
+   ===================================================================== */
+function ouvrirRapide(sansFocus) {
+  var surV = voitOn() && vueHome === 'voiture' && $('#tab-home').classList.contains('active');
+  var rv = $('#rapide-v');
+  if (voitOn()) {
+    var st = stationsRecentes(3);
+    rv.innerHTML = '<button type="button" class="qbtn" data-rq="new"><span>⚡</span><span>' + (ice() ? 'Plein' : 'Recharge') + '<small>formulaire voiture</small></span></button>' +
+      st.map(function (s, i) { return '<button type="button" class="qbtn" data-rq="' + i + '"><span>⚡</span><span>' + esc(s.nom.length > 20 ? s.nom.slice(0, 19) + '…' : s.nom) + '<small>' + (s.pu ? fmtU(s.pu, 3) + ' /' + U() : '') + '</small></span></button>'; }).join('') +
+      '<button type="button" class="qbtn" data-rq="frais"><span>🔧</span><span>Frais voiture<small>entretien, pneus…</small></span></button>';
+    rv.hidden = false;
+    $$('#rapide-v button').forEach(function (b) {
+      b.onclick = function () {
+        var q = b.dataset.rq, p = q === 'new' ? { categorie: 'Véhicule', vtype: 'Recharge' } : q === 'frais' ? { categorie: 'Véhicule', vtype: 'Entretien' } : { categorie: 'Véhicule', vtype: 'Recharge', note: st[+q].nom, pu: st[+q].pu };
+        fermerRapide(); ouvrirSheet(null, p);
+      };
+    });
+    if (surV) rv.firstChild && rv.firstChild.classList.add('mis-avant');
+  } else rv.hidden = true;
+  $('#rapide').classList.add('on'); $('#rapide-backdrop').classList.add('on');
+  if (!sansFocus) setTimeout(function () { quick.focus(); }, 250);
+}
+function fermerRapide() {
+  $('#rapide').classList.remove('on'); $('#rapide-backdrop').classList.remove('on');
+  if (document.activeElement === quick) quick.blur();
+}
+$('#fab').onclick = function () { ouvrirRapide(); };
+$('#rapide-x').onclick = fermerRapide; $('#rapide-backdrop').onclick = fermerRapide;
+$('#rapide-manuel').onclick = function () {
+  var surV = voitOn() && vueHome === 'voiture' && $('#tab-home').classList.contains('active');
+  var r = quick.value.trim() ? analyserSaisie(quick.value) : null;
+  fermerRapide(); quick.value = ''; majApercu();
+  ouvrirSheet(null, surV ? { categorie: 'Véhicule', vtype: 'Recharge' } : null);
+  /* ce qui était déjà tapé est repris dans le formulaire */
+  if (r) { setTimeout(function () { $('#f-montant').value = r.montant.toFixed(2); $('#f-note').value = r.note || ''; $('#f-date').value = r.date; catSel = r.categorie; catManuelle = true; dessinerCatsForm(); }, 30); }
+};
+/* après un ajout réussi, la saisie rapide se ferme */
+$('#quick-form').addEventListener('submit', function () { setTimeout(function () { if (!quick.value) fermerRapide(); }, 0); });
+/* la dictée part de la saisie rapide : on la ferme pour laisser la place au pop-up */
+$('#btn-voix').addEventListener('click', function () { fermerRapide(); });
+
+/* ---------- Clavier du téléphone : les feuilles remontent au-dessus ---------- */
+function majClavier() {
+  var vv = window.visualViewport; if (!vv) return;
+  var kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+  document.documentElement.style.setProperty('--kb', kb + 'px');
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', majClavier); visualViewport.addEventListener('scroll', majClavier); }
+/* ---------- Pavé maison : la feuille se pose au-dessus de lui ---------- */
+function majHauteurPave() { var p = $('#pave'); document.documentElement.style.setProperty('--pave-h', (p ? p.offsetHeight : 0) + 'px'); }
+window.addEventListener('resize', majHauteurPave); majHauteurPave();
 
 /* ---------- Démarrage ---------- */
 reprendreReglagesCockpit();
