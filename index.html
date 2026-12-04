@@ -1240,11 +1240,11 @@ function renderStats() {
 
   /* Lieux */
   var lieux = {};
-  items.forEach(function (d) { var k = norm(d.note) || 'divers'; lieux[k] = lieux[k] || { nom: d.note || 'Divers', v: 0, n: 0, cat: d.categorie }; lieux[k].v += d.montant; lieux[k].n++; });
+  items.forEach(function (d) { var k = norm(d.note) || 'divers'; lieux[k] = lieux[k] || { nom: d.note || 'Divers', v: 0, n: 0, cat: estVAff(d) ? vtLab(vtDe(d)) : catAff(d), vt: estVAff(d) ? vtDe(d) : '' }; lieux[k].v += d.montant; lieux[k].n++; });
   var tl = Object.keys(lieux).map(function (k) { return lieux[k]; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5);
   $('#top-lieux').innerHTML = tl.length ? tl.map(function (l) {
     var c = catInfo(l.cat);
-    return '<div class="row" style="cursor:default"><div class="ico" style="--c:' + c.c + '">' + c.i + '</div><div class="row-main"><div class="row-title">' + esc(l.nom) + '</div><div class="row-sub">' + l.n + ' passage' + (l.n > 1 ? 's' : '') + '</div></div><div class="row-amt nums">' + fmt(l.v) + '</div></div>';
+    return '<div class="row" style="cursor:default"><div class="ico" style="--c:' + c.c + '">' + c.i + '</div><div class="row-main"><div class="row-title">' + esc(l.nom) + '</div><div class="row-sub">' + (l.vt ? esc(l.cat) + ' · ' + l.n + ' ' + (l.vt === 'Recharge' ? (ice() ? 'plein' : 'recharge') : 'paiement') : l.n + ' passage') + (l.n > 1 ? 's' : '') + '</div></div><div class="row-amt nums">' + fmt(l.v) + '</div></div>';
   }).join('') : '<p class="vide">Rien à afficher.</p>';
 
   /* Insights */
@@ -2057,7 +2057,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.3 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.5 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
