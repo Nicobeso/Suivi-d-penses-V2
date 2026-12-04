@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="fr-CH">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="meta-theme" content="#0E1319">
+<meta name="application-name" content="Pilote">
+<meta name="apple-mobile-web-app-title" content="Pilote">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Pilote · dépenses &amp; Model Y</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --vert:#1E8A4A;--vert2:#2FBF68;--rouge:#E82127;--rouge2:#FF5A5F;--or:#E8B930;
+  --bg:#F2F4F3;--carte:#FFFFFF;--carte2:#F6F8F7;--txt:#14201A;--txt2:#5C6B63;--ligne:#E3E8E5;
+  --ombre:0 6px 22px rgba(16,32,24,.08);--barre-h:54px;--r:20px;
+}
+body.sombre{
+  --bg:#0B0F14;--carte:#141A22;--carte2:#1A222C;--txt:#EAF0EC;--txt2:#93A19A;--ligne:#232D38;
+  --ombre:0 6px 22px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:var(--bg);color:var(--txt);overflow:hidden;transition:background .25s,color .25s}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Barre du haut ---------- */
+#barre{position:fixed;left:0;right:0;top:0;z-index:30;padding-top:env(safe-area-inset-top);background:var(--barre-bg,var(--bg));color:var(--barre-txt,var(--txt));transition:background .3s,color .3s}
+#barre .in{height:var(--barre-h);display:flex;align-items:center;gap:10px;padding:0 12px}
+#marque{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.2px;font-size:17px;min-width:0;flex:1}
+#marque img{width:28px;height:28px;border-radius:8px;flex:none}
+#marque span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:not(.sur-accueil) #marque span{display:none}
+#seg{position:relative;display:flex;gap:2px;background:rgba(127,127,127,.16);padding:4px;border-radius:999px}
+#seg button{position:relative;z-index:1;border:0;background:none;height:36px;min-width:40px;padding:0 10px;border-radius:999px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;color:inherit;opacity:.72;transition:opacity .2s}
+#seg button svg{width:19px;height:19px;flex:none}
+#seg button .lab{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .3s}
+#seg button.on{opacity:1;color:#fff}
+#seg button.on .lab{max-width:90px}
+#seg .curseur{position:absolute;top:4px;bottom:4px;left:4px;border-radius:999px;background:var(--seg-c,var(--vert));transition:left .3s cubic-bezier(.3,.8,.3,1),width .3s cubic-bezier(.3,.8,.3,1),background .3s;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+#btn-cfg{border:0;background:rgba(127,127,127,.16);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+#btn-cfg svg{width:20px;height:20px}
+body:not(.sur-accueil) #btn-cfg{display:none}
+
+/* ---------- Vues ---------- */
+#scene{position:fixed;left:0;right:0;bottom:0;top:calc(var(--barre-h) + env(safe-area-inset-top))}
+.vue{position:absolute;inset:0;visibility:hidden;opacity:0;transform:translateY(8px);transition:opacity .22s,transform .22s,visibility 0s .22s}
+.vue.on{visibility:visible;opacity:1;transform:none;transition:opacity .22s,transform .22s}
+.vue iframe{position:relative;z-index:1;border:0;width:100%;height:100%;display:block;background:var(--bg)}
+.charge{position:absolute;inset:0;display:grid;place-items:center;color:var(--txt2);font-size:14px}
+#v-accueil{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.page{max-width:620px;margin:0 auto;padding:6px 14px calc(30px + env(safe-area-inset-bottom))}
+
+/* ---------- Cartes ---------- */
+.salut{padding:10px 4px 14px}
+.salut h1{margin:0;font-size:25px;letter-spacing:-.3px}
+.salut p{margin:3px 0 0;color:var(--txt2);font-size:14px}
+.carte{background:var(--carte);border-radius:var(--r);padding:16px;box-shadow:var(--ombre);margin-bottom:14px;position:relative;overflow:hidden}
+.carte h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.9px;color:var(--txt2);display:flex;align-items:center;gap:8px}
+.carte h2 .pill{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.pill{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--carte2);color:var(--txt2)}
+.mini{font-size:12.5px;color:var(--txt2)}
+
+/* Héros : total du mois */
+.heros{background:linear-gradient(135deg,#14261C 0%,#1B2733 55%,#2A1518 100%);color:#fff}
+.heros h2{color:rgba(255,255,255,.7)}
+.heros .pill{background:rgba(255,255,255,.12);color:#fff}
+.total{font-size:40px;font-weight:800;letter-spacing:-1px;margin:2px 0 2px}
+.total small{font-size:16px;font-weight:700;opacity:.75;margin-left:4px;letter-spacing:0}
+.tendance{font-size:13.5px;opacity:.85}
+.tendance b.bon{color:#7CF0A6}.tendance b.mal{color:#FF8E92}
+.split{display:flex;height:12px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.12);margin:14px 0 10px}
+.split i{display:block;height:100%;transition:width .6s cubic-bezier(.3,.8,.3,1)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.projection{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);font-size:13.5px;opacity:.9;line-height:1.5}
+
+/* Actions rapides */
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.act{border:0;background:var(--carte);border-radius:18px;padding:12px 4px 10px;box-shadow:var(--ombre);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--txt);transition:transform .12s}
+.act:active{transform:scale(.95)}
+.act .ico{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px}
+.act.v .ico{background:rgba(30,138,74,.14)}.act.r .ico{background:rgba(232,33,39,.13)}
+
+/* Deux colonnes */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.duo .carte{margin-bottom:14px;cursor:pointer}
+.chiffre{font-size:24px;font-weight:800;letter-spacing:-.4px}
+.sous{font-size:12.5px;color:var(--txt2);margin-top:2px;line-height:1.4}
+.jauge{height:8px;border-radius:999px;background:var(--carte2);overflow:hidden;margin:10px 0 6px}
+.jauge i{display:block;height:100%;border-radius:999px;transition:width .6s}
+.coin{position:absolute;right:12px;top:12px;font-size:20px;opacity:.9}
+
+/* Liste catégories */
+.cat{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:7px 0}
+.cat .e{font-size:18px;text-align:center}
+.cat .n{font-size:14px;font-weight:600}
+.cat .b{height:6px;border-radius:999px;background:var(--carte2);margin-top:4px;overflow:hidden}
+.cat .b i{display:block;height:100%;border-radius:999px}
+.cat .m{font-size:14px;font-weight:700}
+
+/* Graphique */
+#graph svg{width:100%;height:auto;display:block}
+
+/* Passerelle */
+.passe{border:2px dashed rgba(232,33,39,.35);background:var(--carte)}
+.btn{border:0;border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;background:var(--vert);color:#fff;width:100%}
+.btn.alt{background:var(--carte2);color:var(--txt)}
+.btn.rouge{background:var(--rouge)}
+.btn.petit{width:auto;padding:9px 14px;font-size:14px}
+.rangee{display:flex;gap:10px;margin-top:12px}
+.rangee .btn{flex:1}
+
+/* Sécurité */
+.secu{display:flex;align-items:center;gap:12px}
+.secu .bouclier{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:22px;flex:none}
+.ok .bouclier{background:rgba(30,138,74,.15)}.attention .bouclier{background:rgba(232,185,48,.2)}
+
+/* ---------- Feuilles ---------- */
+.voile{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.voile.on{opacity:1;visibility:visible;transition:opacity .25s}
+.feuille{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--carte);color:var(--txt);border-radius:24px 24px 0 0;max-height:88vh;overflow-y:auto;padding:8px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s cubic-bezier(.3,.8,.3,1);max-width:640px;margin:0 auto}
+.feuille.on{transform:none}
+.feuille .poignee{width:42px;height:5px;border-radius:9px;background:var(--ligne);margin:4px auto 12px}
+.feuille h3{margin:0 0 6px;font-size:21px}
+.feuille p{color:var(--txt2);font-size:14.5px;line-height:1.5;margin:6px 0 12px}
+.ligne-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--ligne)}
+.ligne-opt:last-child{border-bottom:0}
+.ligne-opt b{display:block;font-size:15px}
+.ligne-opt small{color:var(--txt2);font-size:12.5px}
+.choix{display:flex;background:var(--carte2);border-radius:12px;padding:3px;gap:2px}
+.choix button{border:0;background:none;padding:7px 10px;border-radius:9px;font-size:13px;font-weight:700;color:var(--txt2)}
+.choix button.on{background:var(--carte);color:var(--txt);box-shadow:0 1px 5px rgba(0,0,0,.12)}
+.inter{position:relative;width:50px;height:30px;flex:none}
+.inter input{opacity:0;width:0;height:0}
+.inter span{position:absolute;inset:0;background:var(--ligne);border-radius:99px;transition:.2s}
+.inter span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.inter input:checked+span{background:var(--vert)}
+.inter input:checked+span:before{transform:translateX(20px)}
+.item-p{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ligne)}
+.item-p input{width:20px;height:20px;accent-color:var(--vert);flex:none}
+.item-p .t{flex:1;min-width:0}
+.item-p .t b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-p .t small{color:var(--txt2);font-size:12.5px}
+.item-p .m{font-weight:800}
+.snap{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ligne)}
+.snap .t{flex:1;min-width:0}
+.snap .t b{display:block;font-size:14.5px}
+.snap .t small{color:var(--txt2);font-size:12.5px}
+.snap button{border:0;background:var(--carte2);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700}
+.compte{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.compte div{background:var(--carte2);border-radius:14px;padding:12px}
+.compte b{display:block;font-size:22px}
+.compte small{color:var(--txt2);font-size:12.5px}
+.versions{font-size:12.5px;color:var(--txt2);line-height:1.6;margin-top:10px}
+
+/* ---------- Toast & bandeau ---------- */
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);background:#1B232C;color:#fff;padding:12px 16px;border-radius:14px;font-size:14px;z-index:80;opacity:0;visibility:hidden;transition:.25s;max-width:92vw;box-shadow:0 8px 26px rgba(0,0,0,.3)}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#maj{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;background:#1B232C;color:#fff;border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:none;max-width:600px;margin:0 auto;font-size:14px;line-height:1.45}
+#maj.on{display:block}
+#maj .rangee .btn{font-size:14px;padding:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="sur-accueil">
+
+<header id="barre"><div class="in">
+  <div id="marque"><img src="icon-192.png" alt=""><span id="titre">Pilote</span></div>
+  <nav id="seg" aria-label="Applications">
+    <div class="curseur" id="curseur"></div>
+    <button data-app="accueil" class="on" aria-label="Accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg><span class="lab">Accueil</span></button>
+    <button data-app="depenses" aria-label="Mes dépenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg><span class="lab">Dépenses</span></button>
+    <button data-app="cockpit" aria-label="Model Y Cockpit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="lab">Cockpit</span></button>
+  </nav>
+  <button id="btn-cfg" aria-label="Données et réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></button>
+</div></header>
+
+<main id="scene">
+  <section class="vue on" id="v-accueil" aria-label="Accueil"><div class="page" id="page"></div></section>
+  <section class="vue" id="v-depenses" aria-label="Mes dépenses"><div class="charge">Ouverture de Mes dépenses…</div></section>
+  <section class="vue" id="v-cockpit" aria-label="Cockpit"><div class="charge">Démarrage du Cockpit…</div></section>
+</main>
+
+<input type="file" id="in-photo" accept="image/*" capture="environment" hidden>
+<input type="file" id="in-restaure" accept=".json,application/json,text/plain" hidden>
+
+<div class="voile" id="voile"></div>
+<div class="feuille" id="f-donnees" role="dialog" aria-modal="true" aria-labelledby="fd-t"><div class="poignee"></div><div id="fd-corps"></div></div>
+<div class="feuille" id="f-passe" role="dialog" aria-modal="true"><div class="poignee"></div><div id="fp-corps"></div></div>
+<div class="feuille" id="f-msg" role="dialog" aria-modal="true"><div class="poignee"></div><div id="fm-corps"></div></div>
+
+<div id="maj" role="alert">
+  <div>🆕 <b>Nouvelle version de Pilote prête.</b> Une sauvegarde complète (dépenses + véhicule) est téléchargée juste avant la mise à jour.</div>
+  <div class="rangee"><button class="btn" id="maj-ok">Sauvegarder et mettre à jour</button><button class="btn alt" id="maj-tard" style="flex:.5">Plus tard</button></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+'use strict';
+var PILOTE_VERSION = '1.0.0', PILOTE_DATE = '04.12.2026';
+
+/* =========================================================
+   Clés de stockage (identiques aux applis d'origine : rien n'est renommé)
+   ========================================================= */
+var DEP = { dep: 'depenses', bud: 'budgets', rec: 'recurrentes', per: 'periodesMois', cfg: 'salaireConfig', exp: 'derniereSauvegardeFichier' };
+var COK = { ent: 'myc_entries_final_v11', cfg: 'myc_cfg_v12' };
+var PK = { cfg: 'pilote_cfg', bienvenue: 'pilote_bienvenue' };
+var CATS_DEP = { 'Alimentation': ['🛒', '#2e9e5b'], 'Restaurant': ['🍽️', '#e07b39'], 'Transport': ['🚆', '#4a8fe0'], 'Logement': ['🏠', '#8e6bd1'], 'Santé': ['💊', '#e5546b'], 'Loisirs': ['🎬', '#e8b930'], 'Vêtements': ['👕', '#2bb3b1'], 'Autre': ['🧾', '#8a96a0'] };
+
+/* ---------- Utilitaires ---------- */
+function $(s) { return document.querySelector(s); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function auj() { return iso(new Date()); }
+function parseISO(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function decalerMois(ym, n) { var p = ym.split('-').map(Number); var d = new Date(p[0], p[1] - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+function joursDansMois(ym) { var p = ym.split('-').map(Number); return new Date(p[0], p[1], 0).getDate(); }
+function jourNum(s) { var p = s.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]) / 86400000; }
+function plusJours(s, n) { var p = s.split('-').map(Number); var d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+function fmt(n) { return Number(n || 0).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmt0(n) { return Number(n || 0).toLocaleString('de-CH', { maximumFractionDigits: 0 }); }
+function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+function lireBrut(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lire(k, def) { try { var v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
+function ecrire(k, v) { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }
+function dateCourte(s) { return parseISO(s).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' }); }
+function nomMois(ym, court) { var p = ym.split('-').map(Number); return new Date(p[0], p[1] - 1, 1).toLocaleDateString('fr-CH', court ? { month: 'short' } : { month: 'long', year: 'numeric' }); }
+function uuid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2); }
+var toastT = null;
+function toast(m, ms) { var t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 2600); }
+
+var cfg = Object.assign({ theme: 'auto', inclureVehicule: true, ouverture: 'accueil', derniereSauvegarde: 0 }, lire(PK.cfg, {}) || {});
+function sauverCfg() { try { ecrire(PK.cfg, cfg); } catch (e) {} }
+
+/* =========================================================
+   Mois budgétaire : même calcul que Mes dépenses (salaire, week-ends, jours fériés)
+   ========================================================= */
+var feriesCache = {};
+function feries(y) {
+  if (feriesCache[y]) return feriesCache[y];
+  var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  var h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451);
+  var mois = Math.floor((h + l - 7 * mm + 114) / 31), jour = ((h + l - 7 * mm + 114) % 31) + 1;
+  var paques = y + '-' + pad(mois) + '-' + pad(jour), o = {};
+  o[y + '-01-01'] = 1; o[y + '-03-01'] = 1; o[plusJours(paques, -2)] = 1; o[plusJours(paques, 1)] = 1;
+  o[plusJours(paques, 39)] = 1; o[plusJours(paques, 50)] = 1; o[y + '-08-01'] = 1; o[y + '-12-25'] = 1; o[y + '-12-26'] = 1;
+  feriesCache[y] = o; return o;
+}
+function nonOuvre(d) { var wd = parseISO(d).getDay(); return wd === 6 || wd === 0 || !!feries(+d.slice(0, 4))[d]; }
+function ajusterOuvre(d, regle) { var pas = regle === 'apres' ? 1 : -1, g = 0; while (nonOuvre(d) && g++ < 10) d = plusJours(d, pas); return d; }
+var periodes = {}, salaire = null, cacheDebut = {};
+function chargerPeriodes() {
+  periodes = lire(DEP.per, {}); if (!periodes || typeof periodes !== 'object' || Array.isArray(periodes)) periodes = {};
+  salaire = lire(DEP.cfg, null);
+  if (!salaire || !(salaire.jour >= 1 && salaire.jour <= 31) || (salaire.regle !== 'avant' && salaire.regle !== 'apres')) salaire = null;
+  cacheDebut = {};
+}
+function debutMois(m) {
+  if (periodes[m] && /^\d{4}-\d{2}-\d{2}$/.test(periodes[m])) return periodes[m];
+  if (!salaire) return m + '-01';
+  if (cacheDebut[m]) return cacheDebut[m];
+  var pm = salaire.jour >= 16 ? decalerMois(m, -1) : m;
+  return (cacheDebut[m] = ajusterOuvre(pm + '-' + pad(Math.min(salaire.jour, joursDansMois(pm))), salaire.regle));
+}
+function moisDe(s) {
+  var m = s.slice(0, 7), g = 0;
+  while (debutMois(decalerMois(m, 1)) <= s && g++ < 24) m = decalerMois(m, 1);
+  while (debutMois(m) > s && g++ < 48) m = decalerMois(m, -1);
+  return m;
+}
+
+/* =========================================================
+   Lecture des données des deux applis
+   ========================================================= */
+var D = {};
+function chargerDonnees() {
+  chargerPeriodes();
+  var dep = lire(DEP.dep, []); if (!Array.isArray(dep)) dep = [];
+  dep = dep.filter(function (d) { return d && !isNaN(parseFloat(d.montant)) && /^\d{4}-\d{2}-\d{2}$/.test(String(d.date || '')); })
+           .map(function (d) { return { id: String(d.id || ''), montant: parseFloat(d.montant), date: d.date, cat: d.categorie || 'Autre', note: d.note || '', cockpitId: d.cockpitId || '' }; });
+  var ent = lire(COK.ent, []); if (!Array.isArray(ent)) ent = [];
+  var reels = ent.filter(function (e) { return e && !e.demo && e.date && !isNaN(Number(e.amount)); })
+                 .map(function (e) { return { id: String(e.id || ''), montant: Number(e.amount) || 0, date: String(e.date).slice(0, 10), kwh: Number(e.kwh) || 0, cat: e.category || 'Autre', lieu: e.location || '' }; });
+  var demo = ent.length - reels.length;
+  var ccfg = lire(COK.cfg, {}) || {};
+  /* Doublons : une dépense véhicule déjà notée dans Mes dépenses (même montant à 5 ct près, ± 2 jours) n'est comptée qu'une fois */
+  var pris = {}, parCockpitId = {};
+  dep.forEach(function (d) { if (d.cockpitId) parCockpitId[d.cockpitId] = true; });
+  reels.forEach(function (e) {
+    e.dejaLa = false;
+    if (parCockpitId[e.id]) { e.dejaLa = true; return; }
+    for (var i = 0; i < dep.length; i++) {
+      var d = dep[i];
+      if (pris[i] || d.cockpitId) continue;
+      if (Math.abs(d.montant - e.montant) <= 0.05 && Math.abs(jourNum(d.date) - jourNum(e.date)) <= 2) { pris[i] = true; e.dejaLa = true; return; }
+    }
+  });
+  D = { dep: dep, voit: reels, demo: demo, ccfg: ccfg, budgets: lire(DEP.bud, {}) || {}, ice: ccfg.vehicle === 'ice', modele: String(ccfg.vehicleModel || '').trim() || 'Model Y' };
+}
+
+function sommeEntre(liste, du, au, filtre) { var s = 0; liste.forEach(function (x) { if (x.date >= du && x.date <= au && (!filtre || filtre(x))) s += x.montant; }); return s; }
+
+/* =========================================================
+   Accueil
+   ========================================================= */
+var COUL_DEP = '#2FBF68', COUL_VOIT = '#FF4F55';
+function rendreAccueil() {
+  chargerDonnees();
+  var A = auj(), m = moisDe(A), deb = debutMois(m), fin = plusJours(debutMois(decalerMois(m, 1)), -1);
+  var ecoules = jourNum(A) - jourNum(deb) + 1, longueur = jourNum(fin) - jourNum(deb) + 1;
+  var mp = decalerMois(m, -1), debP = debutMois(mp), finPMeme = plusJours(debP, ecoules - 1), finP = plusJours(deb, -1);
+  if (finPMeme > finP) finPMeme = finP;
+  var compteVoit = function (e) { return cfg.inclureVehicule && !e.dejaLa; };
+  var tDep = sommeEntre(D.dep, deb, A), tVoit = sommeEntre(D.voit, deb, A, compteVoit), total = tDep + tVoit;
+  var tPrec = sommeEntre(D.dep, debP, finPMeme) + sommeEntre(D.voit, debP, finPMeme, compteVoit);
+  var diff = total - tPrec;
+  var h = new Date().getHours(), salut = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+  var dateTxt = new Date().toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+  var html = '';
+
+  html += '<div class="salut"><h1>' + salut + ' 👋</h1><p>' + esc(dateTxt.charAt(0).toUpperCase() + dateTxt.slice(1)) + ' · jour ' + ecoules + ' sur ' + longueur + ' du mois budgétaire</p></div>';
+
+  /* Héros */
+  var pDep = total > 0 ? tDep / total * 100 : 0;
+  var proj = ecoules >= 3 ? total / ecoules * longueur : null;
+  html += '<div class="carte heros"><h2>Ce mois-ci <span class="pill">' + esc(dateCourte(deb)) + ' → ' + esc(dateCourte(fin)) + '</span></h2>' +
+    '<div class="total num">' + fmt(total) + '<small>CHF</small></div>' +
+    '<div class="tendance">' + (tPrec > 0 || total > 0 ? (diff <= 0 ? '<b class="bon">▼ ' + fmt(-diff) + ' CHF</b> de moins' : '<b class="mal">▲ ' + fmt(diff) + ' CHF</b> de plus') + ' qu’au même jour du mois passé' : 'Aucune dépense pour l’instant') + '</div>' +
+    '<div class="split"><i style="width:' + pDep + '%;background:' + COUL_DEP + '"></i><i style="width:' + (total > 0 ? 100 - pDep : 0) + '%;background:' + COUL_VOIT + '"></i></div>' +
+    '<div class="leg"><span><i style="background:' + COUL_DEP + '"></i>Quotidien <b class="num">' + fmt(tDep) + '</b></span>' +
+    (cfg.inclureVehicule ? '<span><i style="background:' + COUL_VOIT + '"></i>' + esc(D.modele) + ' <b class="num">' + fmt(tVoit) + '</b></span>' : '<span style="opacity:.7">Véhicule non inclus</span>') + '</div>';
+  var phr = [];
+  if (proj !== null) phr.push('📈 À ce rythme, le mois finira vers <b class="num">' + fmt0(proj) + ' CHF</b>.');
+  if (cfg.inclureVehicule && total > 0 && tVoit > 0) phr.push('🚗 La voiture pèse <b>' + Math.round(tVoit / total * 100) + ' %</b> de tes dépenses.');
+  var nDoub = D.voit.filter(function (e) { return e.dejaLa && e.date >= deb && e.date <= A; }).length;
+  if (nDoub) phr.push('🔗 ' + nDoub + ' frais véhicule déjà présents dans Mes dépenses ne sont comptés qu’une fois.');
+  if (phr.length) html += '<div class="projection">' + phr.join('<br>') + '</div>';
+  html += '</div>';
+
+  /* Actions rapides */
+  html += '<div class="actions">' +
+    '<button class="act v" data-act="ajouter"><span class="ico">➕</span>Dépense</button>' +
+    '<button class="act v" data-act="dicter"><span class="ico">🎙️</span>Dicter</button>' +
+    '<button class="act v" data-act="photo"><span class="ico">📷</span>Quittance</button>' +
+    '<button class="act r" data-act="recharge"><span class="ico">⚡</span>' + (D.ice ? 'Plein' : 'Recharge') + '</button></div>';
+
+  /* Budgets */
+  var budTot = 0; Object.keys(D.budgets).forEach(function (k) { var v = Number(D.budgets[k]); if (v > 0) budTot += v; });
+  var budVoit = Number(D.ccfg.budget) || 0;
+  var tVoitTout = sommeEntre(D.voit, deb, A);
+  html += '<div class="duo">';
+  html += '<div class="carte" data-aller="depenses"><span class="coin">💰</span><h2>Budget</h2>';
+  if (budTot > 0) {
+    var r = budTot - tDep, pc = Math.min(100, tDep / budTot * 100), att = tDep / budTot > ecoules / longueur + 0.08;
+    html += '<div class="chiffre num" style="color:' + (r < 0 ? 'var(--rouge)' : 'inherit') + '">' + fmt0(Math.abs(r)) + '</div><div class="sous">' + (r < 0 ? 'CHF de dépassement' : 'CHF restants sur ' + fmt0(budTot)) + '</div>' +
+      '<div class="jauge"><i style="width:' + pc + '%;background:' + (r < 0 ? 'var(--rouge)' : att ? 'var(--or)' : 'var(--vert2)') + '"></i></div><div class="sous">' + (r < 0 ? 'Budget dépassé' : att ? 'Un peu en avance sur le calendrier' : 'Dans les clous 👌') + '</div>';
+  } else html += '<div class="chiffre num">' + fmt0(tDep) + '</div><div class="sous">CHF ce mois · aucun budget défini dans Mes dépenses</div>';
+  html += '</div>';
+
+  /* Véhicule */
+  var rech = D.voit.filter(function (e) { return e.date >= deb && e.date <= A && (e.cat === 'Recharge' || e.kwh > 0); });
+  var kwh = 0, cRech = 0; rech.forEach(function (e) { kwh += e.kwh; cRech += e.montant; });
+  var prixU = kwh > 0 ? cRech / kwh : 0, cons = Number(D.ice ? D.ccfg.lper : D.ccfg.cons) || 0;
+  html += '<div class="carte" data-aller="cockpit"><span class="coin">⚡</span><h2>' + esc(D.modele) + '</h2>' +
+    '<div class="chiffre num">' + fmt0(tVoitTout) + '</div><div class="sous">CHF ce mois' + (budVoit > 0 ? ' sur ' + fmt0(budVoit) : '') + '</div>';
+  if (budVoit > 0) html += '<div class="jauge"><i style="width:' + Math.min(100, tVoitTout / budVoit * 100) + '%;background:' + (tVoitTout > budVoit ? 'var(--rouge)' : 'var(--rouge2)') + '"></i></div>';
+  html += '<div class="sous num">' + (kwh > 0 ? fmt0(kwh) + ' ' + (D.ice ? 'L' : 'kWh') + ' · ' + prixU.toFixed(3) + ' CHF/' + (D.ice ? 'L' : 'kWh') + (cons ? '<br>≈ ' + fmt(cons * prixU) + ' CHF aux 100 km' : '') : 'Aucune recharge ce mois') + '</div></div>';
+  html += '</div>';
+
+  /* Passerelle */
+  var manquants = D.voit.filter(function (e) { return !e.dejaLa && e.montant > 0 && jourNum(A) - jourNum(e.date) <= 62 && e.date <= A; });
+  if (manquants.length) {
+    var sm = 0; manquants.forEach(function (e) { sm += e.montant; });
+    html += '<div class="carte passe"><h2>🔗 Passerelle</h2><div style="font-size:15px;line-height:1.5"><b>' + manquants.length + ' frais véhicule</b> (' + fmt(sm) + ' CHF, 2 derniers mois) ne sont pas encore dans Mes dépenses. Tu peux les y copier pour que tes stats et budgets soient complets.</div>' +
+      '<div class="rangee"><button class="btn petit rouge" data-act="passerelle">Choisir et copier</button></div></div>';
+  }
+
+  /* Catégories */
+  var cats = {};
+  D.dep.forEach(function (d) { if (d.date >= deb && d.date <= A) cats[d.cat] = (cats[d.cat] || 0) + d.montant; });
+  if (cfg.inclureVehicule && tVoit > 0) cats['__voit'] = tVoit;
+  var liste = Object.keys(cats).map(function (k) { return { k: k, v: cats[k] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6);
+  if (liste.length) {
+    var max = liste[0].v;
+    html += '<div class="carte"><h2>Où part l’argent</h2>' + liste.map(function (c) {
+      var info = c.k === '__voit' ? ['⚡', COUL_VOIT] : (CATS_DEP[c.k] || ['🧾', '#8a96a0']);
+      var nom = c.k === '__voit' ? D.modele + ' (Cockpit)' : c.k;
+      return '<div class="cat"><span class="e">' + info[0] + '</span><div><div class="n">' + esc(nom) + '</div><div class="b"><i style="width:' + (c.v / max * 100) + '%;background:' + info[1] + '"></i></div></div><span class="m num">' + fmt(c.v) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  /* Graphique 6 mois */
+  html += '<div class="carte"><h2>6 derniers mois</h2><div id="graph">' + graphique(m, compteVoit) + '</div></div>';
+
+  /* Sécurité des données */
+  var jours = cfg.derniereSauvegarde ? Math.floor((Date.now() - cfg.derniereSauvegarde) / 86400000) : null;
+  var ok = jours !== null && jours <= 14;
+  html += '<div class="carte ' + (ok ? 'ok' : 'attention') + '" id="c-secu" style="cursor:pointer"><div class="secu"><span class="bouclier">' + (ok ? '🛡️' : '⚠️') + '</span><div style="flex:1"><b style="font-size:15.5px">Tes données</b><div class="sous">' +
+    D.dep.length + ' dépenses · ' + D.voit.length + ' entrées véhicule<br>' +
+    (jours === null ? 'Aucune sauvegarde complète pour l’instant' : 'Sauvegarde complète ' + (jours === 0 ? 'aujourd’hui' : 'il y a ' + jours + ' jour' + (jours > 1 ? 's' : ''))) +
+    (dernierInstantane ? ' · copie auto ' + esc(dernierInstantane) : '') + '</div></div><span style="font-size:22px;color:var(--txt2)">›</span></div></div>';
+
+  html += '<div class="mini" style="text-align:center;margin-top:6px">Pilote ' + PILOTE_VERSION + ' · tout reste sur ton téléphone</div>';
+  $('#page').innerHTML = html;
+}
+
+function graphique(mCourant, compteVoit) {
+  var mois = []; for (var i = 5; i >= 0; i--) mois.push(decalerMois(mCourant, -i));
+  var vals = mois.map(function (m) {
+    var d = debutMois(m), f = plusJours(debutMois(decalerMois(m, 1)), -1);
+    return { m: m, a: sommeEntre(D.dep, d, f), b: sommeEntre(D.voit, d, f, compteVoit) };
+  });
+  var max = Math.max.apply(null, vals.map(function (v) { return v.a + v.b; }).concat([1]));
+  var W = 320, H = 150, bw = 30, gap = (W - 6 * bw) / 6, svg = '';
+  vals.forEach(function (v, i) {
+    var x = gap / 2 + i * (bw + gap), ha = v.a / max * (H - 34), hb = v.b / max * (H - 34), y0 = H - 18;
+    var cour = v.m === mCourant;
+    svg += '<rect x="' + x + '" y="' + (y0 - ha) + '" width="' + bw + '" height="' + Math.max(0, ha) + '" rx="5" fill="' + COUL_DEP + '" opacity="' + (cour ? 1 : .75) + '"/>';
+    if (hb > 0) svg += '<rect x="' + x + '" y="' + (y0 - ha - hb - (ha > 0 ? 2 : 0)) + '" width="' + bw + '" height="' + hb + '" rx="5" fill="' + COUL_VOIT + '" opacity="' + (cour ? 1 : .75) + '"/>';
+    var t = v.a + v.b;
+    if (t > 0) svg += '<text x="' + (x + bw / 2) + '" y="' + (y0 - ha - hb - 6) + '" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">' + (t >= 1000 ? (t / 1000).toFixed(1) + 'k' : Math.round(t)) + '</text>';
+    svg += '<text x="' + (x + bw / 2) + '" y="' + (H - 3) + '" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="' + (cour ? 1 : .6) + '" font-weight="' + (cour ? 800 : 500) + '">' + esc(nomMois(v.m, true).replace('.', '')) + '</text>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Dépenses des six derniers mois, quotidien en vert et véhicule en rouge">' + svg + '</svg>' +
+    '<div class="leg" style="margin-top:6px;color:var(--txt2)"><span><i style="background:' + COUL_DEP + '"></i>Quotidien</span><span><i style="background:' + COUL_VOIT + '"></i>Véhicule' + (cfg.inclureVehicule ? ' (sans doublons)' : ' (masqué)') + '</span></div>';
+}
+
+/* =========================================================
+   Navigation entre les applis
+   ========================================================= */
+var APPS = {
+  accueil: { titre: 'Pilote', c: 'linear-gradient(90deg,#1E8A4A,#E82127)' },
+  depenses: { titre: 'Mes dépenses', src: 'depenses/index.html', c: '#1E8A4A' },
+  cockpit: { titre: 'Cockpit', src: 'cockpit/index.html', c: '#E82127' }
+};
+var courant = 'accueil', frames = {}, prets = {}, attente = { depenses: [], cockpit: [] };
+
+function creerFrame(app) {
+  if (frames[app]) return frames[app];
+  var sec = $('#v-' + app), f = document.createElement('iframe');
+  f.src = APPS[app].src; f.title = APPS[app].titre;
+  f.setAttribute('allow', 'camera; microphone; clipboard-read; clipboard-write; web-share; fullscreen');
+  f.addEventListener('load', function () { suivreCouleurs(app); var c = sec.querySelector('.charge'); if (c) c.hidden = true; });
+  sec.appendChild(f); frames[app] = f; return f;
+}
+function detruireFrames() {
+  Object.keys(frames).forEach(function (a) { try { frames[a].remove(); } catch (e) {} var c = document.querySelector('#v-' + a + ' .charge'); if (c) c.hidden = false; });
+  frames = {}; prets = {}; attente = { depenses: [], cockpit: [] };
+}
+/* Exécute une action dans une appli dès qu'elle est prête */
+function dans(app, fn) {
+  creerFrame(app);
+  if (prets[app]) { try { fn(frames[app].contentWindow.__pilote); } catch (e) { toast('Action impossible pour l’instant.'); } }
+  else attente[app].push(fn);
+}
+function aller(app, pousser) {
+  if (!APPS[app]) app = 'accueil';
+  if (app !== 'accueil') creerFrame(app);
+  if (pousser !== false && app !== courant) {
+    if (app === 'accueil') history.replaceState(null, '');
+    else if (courant === 'accueil') history.pushState({ app: app }, '');
+    else history.replaceState({ app: app }, '');
+  }
+  courant = app;
+  document.querySelectorAll('.vue').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + app); });
+  document.querySelectorAll('#seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.app === app); });
+  document.body.classList.toggle('sur-accueil', app === 'accueil');
+  $('#titre').textContent = APPS[app].titre;
+  placerCurseur();
+  if (app === 'accueil') { rendreAccueil(); appliquerBarre(null); }
+  else appliquerBarre(app);
+}
+function placerCurseur() {
+  var b = document.querySelector('#seg button.on'), c = $('#curseur');
+  if (!b) return;
+  // Attendre la fin de l'animation de largeur du libellé
+  var maj = function () { c.style.left = b.offsetLeft + 'px'; c.style.width = b.offsetWidth + 'px'; };
+  maj(); setTimeout(maj, 160); setTimeout(maj, 320);
+  c.style.background = APPS[courant].c;
+}
+window.addEventListener('popstate', function (e) { aller(e.state && e.state.app ? e.state.app : 'accueil', false); });
+window.addEventListener('resize', placerCurseur);
+
+/* La barre prend la couleur de l'appli affichée (thème clair/sombre de chacune respecté) */
+function couleurFond(app) {
+  try {
+    var doc = frames[app].contentDocument; if (!doc || !doc.body) return null;
+    var w = frames[app].contentWindow, c = w.getComputedStyle(doc.body).backgroundColor;
+    if (!c || c === 'rgba(0, 0, 0, 0)' || c === 'transparent') c = w.getComputedStyle(doc.documentElement).backgroundColor;
+    return c;
+  } catch (e) { return null; }
+}
+function estSombre(rgb) { var m = String(rgb).match(/\d+(\.\d+)?/g); if (!m) return false; return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) < 140; }
+function appliquerBarre(app) {
+  var bg = app ? couleurFond(app) : null, s = document.documentElement.style;
+  if (bg) { s.setProperty('--barre-bg', bg); s.setProperty('--barre-txt', estSombre(bg) ? '#F2F5F3' : '#16201A'); }
+  else { s.removeProperty('--barre-bg'); s.removeProperty('--barre-txt'); }
+  var meta = $('#meta-theme'); meta.setAttribute('content', bg || getComputedStyle(document.body).backgroundColor);
+}
+var observateurs = {};
+function suivreCouleurs(app) {
+  try {
+    var doc = frames[app].contentDocument;
+    if (observateurs[app]) observateurs[app].disconnect();
+    var o = new MutationObserver(function () { if (courant === app) setTimeout(function () { appliquerBarre(app); }, 260); });
+    o.observe(doc.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+    if (doc.body) o.observe(doc.body, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+    observateurs[app] = o;
+    if (courant === app) appliquerBarre(app);
+  } catch (e) {}
+}
+
+/* API appelée par les deux applis (pont) */
+window.pilote = {
+  version: PILOTE_VERSION,
+  pret: function (app) {
+    prets[app] = true;
+    var w = frames[app] && frames[app].contentWindow;
+    var a = attente[app]; attente[app] = [];
+    setTimeout(function () { a.forEach(function (fn) { try { fn(w.__pilote); } catch (e) {} }); }, 120);
+    if (courant === app) setTimeout(function () { appliquerBarre(app); }, 50);
+  },
+  majForcee: function () { majForcee(); }
+};
+
+/* Les applis écrivent dans le stockage : l'accueil se met à jour tout seul */
+var rafraichT = null;
+window.addEventListener('storage', function () { clearTimeout(rafraichT); rafraichT = setTimeout(function () { if (courant === 'accueil') rendreAccueil(); }, 300); });
+
+/* =========================================================
+   Thème de Pilote
+   ========================================================= */
+var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function appliquerTheme() {
+  var sombre = cfg.theme === 'dark' || (cfg.theme === 'auto' && mq && mq.matches);
+  document.body.classList.toggle('sombre', !!sombre);
+  if (courant === 'accueil') appliquerBarre(null);
+}
+if (mq && mq.addEventListener) mq.addEventListener('change', appliquerTheme);
+
+/* =========================================================
+   Instantanés automatiques (copie locale complète, IndexedDB)
+   ========================================================= */
+var dernierInstantane = '';
+function ouvrirIDB() {
+  return new Promise(function (ok, ko) {
+    if (!window.indexedDB) return ko(new Error('idb'));
+    var r = indexedDB.open('pilote', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('instantanes', { keyPath: 'id' }); };
+    r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ko(r.error); };
+  });
+}
+function toutLeStockage() {
+  var o = {};
+  for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); o[k] = localStorage.getItem(k); }
+  return o;
+}
+function resume(donnees) {
+  var n = 0, v = 0;
+  try { var a = JSON.parse(donnees[DEP.dep] || '[]'); if (Array.isArray(a)) n = a.length; } catch (e) {}
+  try { var b = JSON.parse(donnees[COK.ent] || '[]'); if (Array.isArray(b)) v = b.filter(function (x) { return x && !x.demo; }).length; } catch (e) {}
+  return { depenses: n, vehicule: v };
+}
+async function listerInstantanes() {
+  var db = await ouvrirIDB();
+  return new Promise(function (ok) {
+    var r = db.transaction('instantanes').objectStore('instantanes').getAll();
+    r.onsuccess = function () { ok((r.result || []).sort(function (a, b) { return b.t - a.t; })); db.close(); };
+    r.onerror = function () { ok([]); db.close(); };
+  });
+}
+async function instantane(raison) {
+  try {
+    var donnees = toutLeStockage(), res = resume(donnees);
+    if (!res.depenses && !res.vehicule) return false;
+    var db = await ouvrirIDB();
+    await new Promise(function (ok, ko) {
+      var tx = db.transaction('instantanes', 'readwrite');
+      tx.objectStore('instantanes').put({ id: 'i' + Date.now(), t: Date.now(), raison: raison, resume: res, donnees: donnees });
+      tx.oncomplete = ok; tx.onerror = function () { ko(tx.error); };
+    });
+    db.close();
+    /* On garde les 20 plus récents */
+    var l = await listerInstantanes();
+    if (l.length > 20) {
+      var db2 = await ouvrirIDB(), tx2 = db2.transaction('instantanes', 'readwrite');
+      l.slice(20).forEach(function (s) { tx2.objectStore('instantanes').delete(s.id); });
+      await new Promise(function (ok) { tx2.oncomplete = ok; tx2.onerror = ok; }); db2.close();
+    }
+    majDernierInstantane(Date.now());
+    return true;
+  } catch (e) { return false; }
+}
+function majDernierInstantane(t) {
+  if (!t) { dernierInstantane = ''; return; }
+  var d = new Date(t), a = new Date();
+  dernierInstantane = d.toDateString() === a.toDateString() ? 'à ' + pad(d.getHours()) + 'h' + pad(d.getMinutes()) : 'le ' + d.toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' });
+}
+async function instantaneQuotidien() {
+  try {
+    var l = await listerInstantanes();
+    if (l.length) majDernierInstantane(l[0].t);
+    if (!l.length || Date.now() - l[0].t > 20 * 3600 * 1000) await instantane('Copie automatique du jour');
+    if (courant === 'accueil') rendreAccueil();
+  } catch (e) {}
+}
+
+/* =========================================================
+   Sauvegarde complète (un seul fichier pour les deux applis)
+   ========================================================= */
+function contenuSauvegarde() {
+  var donnees = toutLeStockage();
+  return JSON.stringify({ app: 'pilote', version: 1, pilote: PILOTE_VERSION, exporteLe: new Date().toISOString(), resume: resume(donnees), donnees: donnees }, null, 1);
+}
+function nomFichier() { return 'pilote-sauvegarde-' + auj() + '.json'; }
+function telecharger(txt, nom) {
+  try {
+    var url = URL.createObjectURL(new Blob([txt], { type: 'application/json;charset=utf-8' }));
+    var a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    return true;
+  } catch (e) { return false; }
+}
+function marquerSauvegarde() {
+  cfg.derniereSauvegarde = Date.now(); sauverCfg();
+  /* Les deux applis savent aussi qu'une sauvegarde existe (leurs rappels se calment) */
+  if (prets.depenses) dans('depenses', function (p) { p.marquerSauvegarde(); });
+  else { try { localStorage.setItem(DEP.exp, String(Date.now())); } catch (e) {} }
+  if (prets.cockpit) dans('cockpit', function (p) { p.marquerSauvegarde(); });
+  else { try { var c = lire(COK.cfg, null); if (c) { c.lastBackup = auj(); ecrire(COK.cfg, c); } } catch (e) {} }
+}
+function sauvegarder() {
+  if (telecharger(contenuSauvegarde(), nomFichier())) { marquerSauvegarde(); toast('✅ Sauvegarde complète téléchargée'); ouvrirDonnees(); return true; }
+  toast('Téléchargement impossible'); return false;
+}
+async function partager() {
+  var txt = contenuSauvegarde();
+  try {
+    var f = new File([txt], nomFichier(), { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Sauvegarde Pilote' }); marquerSauvegarde(); toast('✅ Sauvegarde partagée'); ouvrirDonnees(); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  sauvegarder();
+}
+
+/* =========================================================
+   Restauration : fusion sans perte (ou remplacement sur demande)
+   ========================================================= */
+function fusionnerDepenses(actuel, nouveau) {
+  var a = Array.isArray(actuel) ? actuel.slice() : [], ids = {}, cles = {}, ajout = 0;
+  a.forEach(function (d) { if (d) { ids[String(d.id)] = 1; cles[d.date + '|' + Number(d.montant).toFixed(2) + '|' + (d.note || '')] = 1; } });
+  (Array.isArray(nouveau) ? nouveau : []).forEach(function (d) {
+    if (!d || isNaN(parseFloat(d.montant)) || !d.date) return;
+    var c = d.date + '|' + parseFloat(d.montant).toFixed(2) + '|' + (d.note || '');
+    if ((d.id && ids[String(d.id)]) || cles[c]) return;
+    a.push(d); if (d.id) ids[String(d.id)] = 1; cles[c] = 1; ajout++;
+  });
+  return { liste: a, ajout: ajout };
+}
+function empreinte(e) { var k = Number(e.kwh) || 0; return String(e.date).slice(0, 10) + '|' + (Math.round((Number(e.amount) || 0) * 20) / 20).toFixed(2) + '|' + (k > 0 ? 'K' + (Math.round(k * 10) / 10).toFixed(1) : 'L' + String(e.location || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20)); }
+function fusionnerVehicule(actuel, nouveau) {
+  var a = (Array.isArray(actuel) ? actuel : []).filter(function (e) { return e && !e.demo; }), ids = {}, emp = {}, ajout = 0;
+  a.forEach(function (e) { ids[String(e.id)] = 1; emp[empreinte(e)] = 1; });
+  (Array.isArray(nouveau) ? nouveau : []).forEach(function (e) {
+    if (!e || e.demo || !e.date || isNaN(Number(e.amount))) return;
+    var f = empreinte(e);
+    if ((e.id && ids[String(e.id)]) || emp[f]) return;
+    a.push(e); if (e.id) ids[String(e.id)] = 1; emp[f] = 1; ajout++;
+  });
+  return { liste: a, ajout: ajout };
+}
+function fusionnerListe(actuel, nouveau) {
+  var a = Array.isArray(actuel) ? actuel.slice() : [], vus = {};
+  a.forEach(function (x) { vus[x && x.id ? 'id:' + x.id : JSON.stringify(x)] = 1; });
+  (Array.isArray(nouveau) ? nouveau : []).forEach(function (x) { var k = x && x.id ? 'id:' + x.id : JSON.stringify(x); if (!vus[k]) { a.push(x); vus[k] = 1; } });
+  return a;
+}
+function fusionnerObjet(actuel, nouveau) { var o = Object.assign({}, nouveau || {}); Object.keys(actuel || {}).forEach(function (k) { o[k] = actuel[k]; }); return o; }
+function jsonOu(txt, def) { try { var v = JSON.parse(txt); return v == null ? def : v; } catch (e) { return def; } }
+
+/* Ramène n'importe quel format reconnu à { cle: texte } */
+function normaliserFichier(obj) {
+  if (obj && obj.app === 'pilote' && obj.donnees && typeof obj.donnees === 'object') return { type: 'Sauvegarde Pilote complète', donnees: obj.donnees };
+  if (obj && Array.isArray(obj.depenses)) {
+    var d = {}; d[DEP.dep] = JSON.stringify(obj.depenses);
+    if (obj.budgets) d[DEP.bud] = JSON.stringify(obj.budgets);
+    if (obj.recurrentes) d[DEP.rec] = JSON.stringify(obj.recurrentes);
+    if (obj.periodes) d[DEP.per] = JSON.stringify(obj.periodes);
+    if (obj.salaire) d[DEP.cfg] = JSON.stringify(obj.salaire);
+    return { type: 'Export de Mes dépenses', donnees: d };
+  }
+  if (Array.isArray(obj)) {
+    if (obj.length && obj[0] && obj[0].montant != null) { var d2 = {}; d2[DEP.dep] = JSON.stringify(obj); return { type: 'Liste de dépenses', donnees: d2 }; }
+    if (obj.length && obj[0] && obj[0].amount != null) { var d3 = {}; d3[COK.ent] = JSON.stringify(obj); return { type: 'Liste du Cockpit', donnees: d3 }; }
+  }
+  if (obj && Array.isArray(obj.entries)) {
+    var c = {}; c[COK.ent] = JSON.stringify(obj.entries); if (obj.config) c[COK.cfg] = JSON.stringify(obj.config);
+    return { type: 'Export du Cockpit', donnees: c };
+  }
+  return null;
+}
+var aRestaurer = null;
+function lireFichierRestauration(f) {
+  var r = new FileReader();
+  r.onload = function () {
+    var obj = jsonOu(String(r.result || '').replace(/^﻿/, ''), null), n = obj && normaliserFichier(obj);
+    if (!n) { toast('Fichier non reconnu (JSON de Pilote, Mes dépenses ou Cockpit attendu)', 4200); return; }
+    aRestaurer = n;
+    var res = resume(n.donnees), act = resume(toutLeStockage());
+    message('<h3>Restaurer ?</h3><p><b>' + esc(n.type) + '</b> · ' + esc(f.name) + '</p>' +
+      '<div class="compte"><div><b>' + res.depenses + '</b><small>dépenses dans le fichier<br>(' + act.depenses + ' sur le téléphone)</small></div><div><b>' + res.vehicule + '</b><small>entrées véhicule dans le fichier<br>(' + act.vehicule + ' sur le téléphone)</small></div></div>' +
+      '<p><b>Fusionner</b> ajoute seulement ce qui manque : rien n’est effacé, les doublons sont ignorés et tes réglages actuels sont gardés.</p>' +
+      '<button class="btn" id="r-fus">Fusionner (recommandé)</button>' +
+      '<div class="rangee"><button class="btn alt" id="r-rem">Remplacer par le fichier</button></div>' +
+      '<p class="mini" style="margin-top:10px">Dans les deux cas, une copie de l’état actuel est gardée dans « Copies automatiques » : tu peux revenir en arrière.</p>');
+    $('#r-fus').onclick = function () { appliquerRestauration(false); };
+    $('#r-rem').onclick = function () { if (confirmer2('rem')) appliquerRestauration(true); };
+  };
+  r.readAsText(f);
+}
+var confirmations = {};
+function confirmer2(cle) {
+  if (confirmations[cle] && Date.now() - confirmations[cle] < 5000) { delete confirmations[cle]; return true; }
+  confirmations[cle] = Date.now(); toast('Touchez encore une fois pour confirmer', 3500); return false;
+}
+async function appliquerRestauration(remplacer, source) {
+  var n = source || aRestaurer; if (!n) return;
+  await instantane(remplacer ? 'Avant remplacement' : 'Avant fusion');
+  detruireFrames();
+  var bilan = { dep: 0, voit: 0 };
+  try {
+    Object.keys(n.donnees).forEach(function (k) {
+      var v = n.donnees[k]; if (typeof v !== 'string') v = JSON.stringify(v);
+      var actuel = lireBrut(k);
+      if (remplacer || actuel == null) { localStorage.setItem(k, v); return; }
+      if (k === DEP.dep) { var r = fusionnerDepenses(jsonOu(actuel, []), jsonOu(v, [])); bilan.dep = r.ajout; localStorage.setItem(k, JSON.stringify(r.liste)); }
+      else if (k === COK.ent) { var r2 = fusionnerVehicule(jsonOu(actuel, []), jsonOu(v, [])); bilan.voit = r2.ajout; localStorage.setItem(k, JSON.stringify(r2.liste)); }
+      else if (k === DEP.rec) localStorage.setItem(k, JSON.stringify(fusionnerListe(jsonOu(actuel, []), jsonOu(v, []))));
+      else if (k === DEP.bud || k === DEP.per) localStorage.setItem(k, JSON.stringify(fusionnerObjet(jsonOu(actuel, {}), jsonOu(v, {}))));
+      /* autres clés (réglages) : on garde la valeur actuelle */
+    });
+    if (remplacer) { var nd = jsonOu(n.donnees[DEP.dep] || '[]', []), nv = jsonOu(n.donnees[COK.ent] || '[]', []); bilan.dep = nd.length || 0; bilan.voit = nv.length || 0; }
+  } catch (e) { fermerTout(); toast('⚠️ Stockage plein : restauration interrompue. Copie de sécurité disponible.', 5000); return; }
+  cfg = Object.assign(cfg, lire(PK.cfg, {}) || {});
+  fermerTout(); aller('accueil', false); history.replaceState(null, '');
+  toast(remplacer ? '✅ Données remplacées' : '✅ Fusion terminée : +' + bilan.dep + ' dépense(s), +' + bilan.voit + ' entrée(s) véhicule', 4500);
+}
+
+/* =========================================================
+   Passerelle Cockpit → Mes dépenses
+   ========================================================= */
+var EMO_V = { Recharge: '⚡', Entretien: '🔧', Pneus: '🛞', Assurance: '🛡️', Autre: '🚗' };
+function ouvrirPasserelle() {
+  chargerDonnees();
+  var A = auj(), l = D.voit.filter(function (e) { return !e.dejaLa && e.montant > 0 && jourNum(A) - jourNum(e.date) <= 62 && e.date <= A; })
+    .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  var h = '<h3>🔗 Copier vers Mes dépenses</h3><p>Ces frais du Cockpit seront ajoutés dans Mes dépenses (catégorie <b>Transport</b>). Rien n’est retiré du Cockpit, et Pilote saura qu’il s’agit des mêmes frais : ils ne seront jamais comptés deux fois.</p>';
+  h += l.map(function (e) {
+    var cat = e.cat === 'Recharge' && D.ice ? 'Plein' : e.cat;
+    return '<label class="item-p"><input type="checkbox" checked data-id="' + esc(e.id) + '"><span class="t"><b>' + (EMO_V[e.cat] || '🚗') + ' ' + esc(e.lieu || cat) + '</b><small>' + esc(dateCourte(e.date)) + ' · ' + esc(cat) + (e.kwh ? ' · ' + fmt0(e.kwh) + ' ' + (D.ice ? 'L' : 'kWh') : '') + '</small></span><span class="m num">' + fmt(e.montant) + '</span></label>';
+  }).join('');
+  h += '<div class="rangee"><button class="btn rouge" id="p-ok">Copier la sélection</button></div><button class="btn alt" style="margin-top:10px" id="p-non">Annuler</button>';
+  $('#fp-corps').innerHTML = h;
+  ouvrirFeuille('#f-passe');
+  $('#p-non').onclick = fermerTout;
+  $('#p-ok').onclick = async function () {
+    var ids = Array.prototype.slice.call(document.querySelectorAll('#fp-corps input:checked')).map(function (i) { return i.dataset.id; });
+    var choisis = l.filter(function (e) { return ids.indexOf(e.id) > -1; });
+    if (!choisis.length) { fermerTout(); return; }
+    await instantane('Avant passerelle');
+    var nouvelles = choisis.map(function (e) {
+      var cat = e.cat === 'Recharge' && D.ice ? 'Plein' : e.cat;
+      return { id: uuid(), montant: Math.round(e.montant * 100) / 100, date: e.date, categorie: 'Transport', note: (e.cat === 'Recharge' ? (D.ice ? 'Plein' : 'Recharge') : cat) + (e.lieu && e.lieu !== e.cat ? ' ' + e.lieu : '') + ' (' + D.modele + ')', source: 'cockpit', cockpitId: e.id };
+    });
+    if (prets.depenses) dans('depenses', function (p) { p.ajouterDepenses(nouvelles); fin(); });
+    else {
+      var actuel = lire(DEP.dep, []); if (!Array.isArray(actuel)) actuel = [];
+      try { ecrire(DEP.dep, actuel.concat(nouvelles)); } catch (e) { toast('⚠️ Stockage plein'); return; }
+      fin();
+    }
+    function fin() { fermerTout(); rendreAccueil(); toast('✅ ' + nouvelles.length + ' frais copiés dans Mes dépenses'); }
+  };
+}
+
+/* =========================================================
+   Feuille Données & réglages
+   ========================================================= */
+async function ouvrirDonnees() {
+  var act = resume(toutLeStockage()), snaps = [];
+  try { snaps = await listerInstantanes(); } catch (e) {}
+  var j = cfg.derniereSauvegarde ? new Date(cfg.derniereSauvegarde).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' }) : 'jamais';
+  var h = '<h3 id="fd-t">🛡️ Données & réglages</h3>' +
+    '<div class="compte"><div><b>' + act.depenses + '</b><small>dépenses (Mes dépenses)</small></div><div><b>' + act.vehicule + '</b><small>entrées véhicule (Cockpit)</small></div></div>' +
+    '<p>Un seul fichier contient <b>tout</b> : dépenses, budgets, récurrentes, salaire, recharges et réglages des deux applis. Dernière sauvegarde complète : <b>' + esc(j) + '</b>.</p>' +
+    '<button class="btn" id="d-save">⬇️ Télécharger la sauvegarde complète</button>' +
+    '<div class="rangee"><button class="btn alt" id="d-share">📤 Partager (Drive, mail…)</button><button class="btn alt" id="d-rest">♻️ Restaurer</button></div>' +
+    '<p class="mini" style="margin-top:8px">« Restaurer » accepte aussi les anciens fichiers JSON de Mes dépenses et du Cockpit, et les fusionne sans rien effacer.</p>' +
+    '<h3 style="margin-top:22px;font-size:17px">🕒 Copies automatiques</h3><p>Pilote garde sur ce téléphone une copie complète chaque jour et avant chaque opération sensible (les 20 dernières).</p>';
+  h += snaps.length ? snaps.map(function (s) {
+    var d = new Date(s.t);
+    return '<div class="snap"><div class="t"><b>' + esc(d.toLocaleDateString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' })) + ' · ' + pad(d.getHours()) + 'h' + pad(d.getMinutes()) + '</b><small>' + esc(s.raison) + ' · ' + s.resume.depenses + ' dép. · ' + s.resume.vehicule + ' véh.</small></div><button data-dl="' + s.id + '">⬇️</button><button data-rs="' + s.id + '">Revenir</button></div>';
+  }).join('') : '<p class="mini">Aucune copie pour l’instant.</p>';
+  h += '<h3 style="margin-top:22px;font-size:17px">⚙️ Réglages</h3>' +
+    '<div class="ligne-opt"><div><b>Thème de l’accueil</b><small>Chaque appli garde son propre thème</small></div><div class="choix" id="o-theme"><button data-v="auto">Auto</button><button data-v="light">Clair</button><button data-v="dark">Sombre</button></div></div>' +
+    '<div class="ligne-opt"><div><b>Compter la voiture dans le total</b><small>Les doublons ne sont jamais comptés deux fois</small></div><label class="inter"><input type="checkbox" id="o-voit"' + (cfg.inclureVehicule ? ' checked' : '') + '><span></span></label></div>' +
+    '<div class="ligne-opt"><div><b>Ouvrir Pilote sur</b></div><div class="choix" id="o-ouv"><button data-v="accueil">Accueil</button><button data-v="depenses">Dépenses</button><button data-v="cockpit">Cockpit</button></div></div>' +
+    '<div class="ligne-opt"><div><b>Mise à jour</b><small>Sauvegarde complète puis rechargement</small></div><button class="btn petit alt" id="o-maj">Forcer</button></div>' +
+    '<div class="versions">Pilote ' + PILOTE_VERSION + ' (' + PILOTE_DATE + ') · Mes dépenses ' + esc(versionModule('depenses', '4.6')) + ' · Cockpit ' + esc(versionModule('cockpit', '14.2.0')) + '<br>Mode : ' + (estInstallee() ? 'application installée' : 'navigateur') + ' · <span id="v-cache">cache : …</span><br><a href="depenses/recuperation.html?seul=1" style="color:inherit">Outil de récupération des dépenses</a></div>' +
+    '<button class="btn alt" style="margin-top:16px" id="d-fermer">Fermer</button>';
+  $('#fd-corps').innerHTML = h;
+  if (!$('#f-donnees').classList.contains('on')) ouvrirFeuille('#f-donnees');
+  if (window.caches) caches.keys().then(function (k) { var e = $('#v-cache'); if (e) e.textContent = 'cache : ' + (k.join(', ') || 'aucun'); }).catch(function () {});
+  $('#d-save').onclick = sauvegarder;
+  $('#d-share').onclick = partager;
+  $('#d-rest').onclick = function () { $('#in-restaure').value = ''; $('#in-restaure').click(); };
+  $('#d-fermer').onclick = fermerTout;
+  $('#o-maj').onclick = function () { majForcee(); };
+  $('#o-voit').onchange = function () { cfg.inclureVehicule = this.checked; sauverCfg(); rendreAccueil(); };
+  choix('#o-theme', cfg.theme, function (v) { cfg.theme = v; sauverCfg(); appliquerTheme(); });
+  choix('#o-ouv', cfg.ouverture, function (v) { cfg.ouverture = v; sauverCfg(); });
+  document.querySelectorAll('#fd-corps [data-dl]').forEach(function (b) {
+    b.onclick = function () { var s = snaps.filter(function (x) { return x.id === b.dataset.dl; })[0]; if (s) telecharger(JSON.stringify({ app: 'pilote', version: 1, exporteLe: new Date(s.t).toISOString(), resume: s.resume, donnees: s.donnees }, null, 1), 'pilote-copie-' + iso(new Date(s.t)) + '.json'); };
+  });
+  document.querySelectorAll('#fd-corps [data-rs]').forEach(function (b) {
+    b.onclick = function () {
+      var s = snaps.filter(function (x) { return x.id === b.dataset.rs; })[0]; if (!s) return;
+      if (!confirmer2('rs' + s.id)) return;
+      appliquerRestauration(true, { type: 'Copie automatique', donnees: s.donnees });
+    };
+  });
+}
+function choix(sel, val, cb) {
+  document.querySelectorAll(sel + ' button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.v === val);
+    b.onclick = function () { document.querySelectorAll(sel + ' button').forEach(function (x) { x.classList.toggle('on', x === b); }); cb(b.dataset.v); };
+  });
+}
+function versionModule(app, def) { try { return frames[app].contentWindow.__pilote.version || def; } catch (e) { return def; } }
+function estInstallee() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone; }
+
+/* ---------- Feuilles ---------- */
+function ouvrirFeuille(id) { $('#voile').classList.add('on'); $(id).classList.add('on'); }
+function fermerTout() { $('#voile').classList.remove('on'); document.querySelectorAll('.feuille').forEach(function (f) { f.classList.remove('on'); }); }
+function message(html) { $('#fm-corps').innerHTML = html; document.querySelectorAll('.feuille').forEach(function (f) { f.classList.remove('on'); }); ouvrirFeuille('#f-msg'); }
+$('#voile').onclick = fermerTout;
+
+/* =========================================================
+   Bienvenue (premier lancement)
+   ========================================================= */
+function bienvenue() {
+  if (lireBrut(PK.bienvenue)) return;
+  var r = resume(toutLeStockage());
+  var trouve = r.depenses || r.vehicule;
+  message('<h3>Bienvenue dans Pilote 🚀</h3><p>Tes deux applis vivent maintenant ensemble : <b>Mes dépenses</b> et le <b>Cockpit</b> de ta ' + esc(D.modele) + ', avec un accueil commun.</p>' +
+    (trouve ? '<div class="compte"><div><b>' + r.depenses + '</b><small>dépenses retrouvées</small></div><div><b>' + r.vehicule + '</b><small>entrées véhicule retrouvées</small></div></div><p>✅ Tout est là, rien n’a été modifié. Une copie de sécurité vient d’être faite sur le téléphone. Pour être tranquille, garde aussi un fichier :</p><button class="btn" id="b-save">⬇️ Télécharger une sauvegarde complète</button>'
+      : '<p>Aucune donnée trouvée sur cette adresse. Si Pilote est hébergé sur le même compte GitHub que tes anciennes applis (nicobeso.github.io), elles apparaîtront ici. Sinon, exporte un fichier JSON depuis chaque ancienne appli et utilise <b>Restaurer</b> : tout sera fusionné.</p><button class="btn" id="b-rest">♻️ Restaurer un fichier</button>') +
+    '<button class="btn alt" style="margin-top:10px" id="b-ok">C’est parti</button>');
+  try { localStorage.setItem(PK.bienvenue, String(Date.now())); } catch (e) {}
+  if ($('#b-save')) $('#b-save').onclick = function () { sauvegarder(); };
+  if ($('#b-rest')) $('#b-rest').onclick = function () { $('#in-restaure').value = ''; $('#in-restaure').click(); };
+  $('#b-ok').onclick = fermerTout;
+}
+
+/* =========================================================
+   Mise à jour (service worker)
+   ========================================================= */
+var swAttente = null, swRecharge = false;
+if ('serviceWorker' in navigator && /^https:|localhost|127\.0\.0\.1/.test(location.protocol + location.hostname)) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').then(function (reg) {
+      if (reg.waiting && navigator.serviceWorker.controller) majDispo(reg.waiting);
+      reg.addEventListener('updatefound', function () {
+        var n = reg.installing; if (!n) return;
+        n.addEventListener('statechange', function () { if (n.state === 'installed' && navigator.serviceWorker.controller) majDispo(n); });
+      });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+    }).catch(function () {});
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (swRecharge) location.reload(); });
+}
+function majDispo(sw) { swAttente = sw; $('#maj').classList.add('on'); }
+$('#maj-tard').onclick = function () { $('#maj').classList.remove('on'); };
+$('#maj-ok').onclick = async function () {
+  var r = resume(toutLeStockage());
+  if (r.depenses || r.vehicule) { if (telecharger(contenuSauvegarde(), 'pilote-avant-maj-' + auj() + '.json')) marquerSauvegarde(); }
+  await instantane('Avant mise à jour');
+  swRecharge = true;
+  setTimeout(function () { if (swAttente) swAttente.postMessage('SKIP_WAITING'); else location.reload(); }, 1200);
+};
+async function majForcee() {
+  var r = resume(toutLeStockage());
+  if (r.depenses || r.vehicule) {
+    if (!telecharger(contenuSauvegarde(), 'pilote-avant-maj-' + auj() + '.json')) { toast('Sauvegarde impossible : mise à jour annulée.'); return; }
+    marquerSauvegarde();
+  }
+  await instantane('Avant mise à jour');
+  toast('Mise à jour en cours…');
+  /* Uniquement ce qui appartient à Pilote (les anciennes applis du même compte restent intactes) */
+  var ici = new URL('./', location.href).href;
+  try { var rg = await navigator.serviceWorker.getRegistrations(); await Promise.all(rg.filter(function (x) { return x.scope === ici; }).map(function (x) { return x.unregister(); })); } catch (e) {}
+  try { var ks = await caches.keys(); await Promise.all(ks.filter(function (k) { return k.indexOf('pilote-') === 0; }).map(function (k) { return caches.delete(k); })); } catch (e) {}
+  setTimeout(function () { location.replace(location.pathname + '?u=' + Date.now()); }, 1200);
+}
+
+/* =========================================================
+   Événements
+   ========================================================= */
+document.querySelectorAll('#seg button').forEach(function (b) { b.onclick = function () { aller(b.dataset.app); }; });
+$('#btn-cfg').onclick = ouvrirDonnees;
+$('#page').addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-act],[data-aller],#c-secu'); if (!t) return;
+  if (t.id === 'c-secu') return ouvrirDonnees();
+  if (t.dataset.aller) return aller(t.dataset.aller);
+  var a = t.dataset.act;
+  if (a === 'ajouter') { aller('depenses'); dans('depenses', function (p) { p.ajouter(); }); }
+  else if (a === 'dicter') { aller('depenses'); dans('depenses', function (p) { p.dicter(); }); }
+  else if (a === 'photo') { $('#in-photo').value = ''; $('#in-photo').click(); }
+  else if (a === 'recharge') { aller('cockpit'); dans('cockpit', function (p) { p.ajouter(); }); }
+  else if (a === 'passerelle') ouvrirPasserelle();
+});
+$('#in-photo').onchange = function () {
+  var f = this.files && this.files[0]; if (!f) return;
+  aller('depenses'); dans('depenses', function (p) { p.scanner(f); });
+};
+$('#in-restaure').onchange = function () { var f = this.files && this.files[0]; if (f) lireFichierRestauration(f); };
+document.addEventListener('visibilitychange', function () { if (!document.hidden && courant === 'accueil') rendreAccueil(); });
+
+/* =========================================================
+   Démarrage
+   ========================================================= */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+appliquerTheme();
+chargerDonnees();
+var depart = (location.search.match(/[?&]app=(depenses|cockpit)/) || [])[1] || (cfg.ouverture !== 'accueil' ? cfg.ouverture : null);
+if (/[?&]app=/.test(location.search)) history.replaceState(null, '', location.pathname);
+rendreAccueil();
+if (depart && APPS[depart]) aller(depart);
+placerCurseur();
+setTimeout(function () { instantaneQuotidien().then(function () { if (courant === 'accueil') bienvenue(); }); }, 400);
+/* Préchargement discret des deux applis pour un passage instantané */
+/* (le Cockpit démarre à la première ouverture, pour garder son animation d'accueil) */
+setTimeout(function () { creerFrame('depenses'); }, 2500);
+})();
+</script>
+</body>
+</html>
