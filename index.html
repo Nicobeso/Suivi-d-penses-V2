@@ -1128,7 +1128,7 @@ function renderHero() {
 function renderCatsHome() {
   var items = duMois(moisAffiche), total = somme(items), pc = parCategorie(items);
   var presentes = pc.map(function (x) { return x.n; });
-  CATS.forEach(function (c) { if (budgets[c.n] > 0 && presentes.indexOf(c.n) === -1) pc.push({ n: c.n, v: 0 }); });
+  CATS.forEach(function (c) { if (budgets[c.n] > 0 && presentes.indexOf(c.n) === -1 && (c.n !== 'Véhicule' || voitOn())) pc.push({ n: c.n, v: 0 }); });
   var el = $('#cats-home');
   if (!pc.length) { el.innerHTML = '<p class="vide">Aucune dépense ce mois-ci.</p>'; return; }
   el.innerHTML = pc.map(function (x) {
@@ -1140,7 +1140,7 @@ function renderCatsHome() {
   }).join('');
 }
 function ligneHTML(d) {
-  var c = estV(d) ? catInfo(vtLab(vtDe(d))) : catInfo(d.categorie);
+  var c = estVAff(d) ? catInfo(vtLab(vtDe(d))) : catInfo(catAff(d));
   return '<div class="row" data-id="' + esc(d.id) + '"><div class="ico" style="--c:' + c.c + '">' + c.i + '</div>' +
     '<div class="row-main"><div class="row-title">' + esc(d.note) + (d.recId ? '<span class="tag">↻</span>' : '') + '</div><div class="row-sub">' + sousLigne(d) + '</div></div>' +
     '<div class="row-amt nums">' + fmt(d.montant) + '</div></div>';
@@ -1212,7 +1212,7 @@ function renderHisto() {
     var md = moisDe(d.date);
     if (filtre.portee === 'mois' && md !== moisAffiche) return false;
     if (filtre.portee === 'annee' && md.slice(0, 4) !== annee) return false;
-    if (filtre.cat && d.categorie !== filtre.cat) return false;
+    if (filtre.cat && catAff(d) !== filtre.cat) return false;
     if (q && norm(d.note + ' ' + d.categorie + ' ' + d.montant.toFixed(2)).indexOf(q) === -1) return false;
     return true;
   });
@@ -1455,6 +1455,7 @@ function ouvrirSheet(id, preset) {
   $('#f-note').value = d ? d.note : '';
   $('#f-date').value = d ? d.date : aujourdhui();
   catSel = d ? d.categorie : 'Autre'; catManuelle = !!d;
+  if (d && estV(d) && !voitOn()) catSel = 'Transport';
   if (!d && preset) { catSel = preset.categorie || catSel; catManuelle = true; if (preset.note) $('#f-note').value = preset.note; }
   remplirVoit(d, preset);
   $('#f-rec').checked = false;
@@ -1487,7 +1488,7 @@ $('#f-save').onclick = function () {
   if (!date) return erreur('#f-date', 'Choisis une date');
   if (idEdit) {
     var d = depenses.filter(function (x) { return x.id === idEdit; })[0];
-    if (d) { d.montant = montant; d.date = date; d.categorie = catSel; d.note = note; appliquerVoit(d); }
+    if (d) { var garderV = estV(d) && !voitOn() && catSel === 'Transport'; d.montant = montant; d.date = date; d.categorie = garderV ? 'Véhicule' : catSel; d.note = note; if (!garderV) appliquerVoit(d); }
     moisAffiche = moisDe(date);
     reconstruireApprentissage(); sauver(); fermerSheet(); render(); toast('Dépense mise à jour');
     return;
@@ -1993,7 +1994,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.0 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.1 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2048,10 +2049,15 @@ function depuisSaisie(r) {
 }
 
 /* ---------- Étalement des gros frais sur plusieurs mois ---------- */
+/* Vue voiture désactivée : les frais du véhicule s'affichent et se comptent dans Transport.
+   Rien n'est réécrit : ils gardent leur catégorie et leurs kWh, et reviennent si on réactive la vue. */
+function catAff(d) { return d.categorie === 'Véhicule' && !voitOn() ? 'Transport' : d.categorie; }
+function estVAff(d) { return voitOn() && estV(d); }
 function lignesBudget() {
-  if (!vcfg.etaler) return depenses;
+  var src = voitOn() ? depenses : depenses.map(function (d) { return estV(d) ? Object.assign({}, d, { categorie: 'Transport' }) : d; });
+  if (!vcfg.etaler || !voitOn()) return src;
   var out = [];
-  depenses.forEach(function (d) {
+  src.forEach(function (d) {
     var n = estV(d) && !estRecharge(d) ? Math.max(1, Math.min(60, Math.round(Number(d.mois) || 1))) : 1;
     if (n <= 1) { out.push(d); return; }
     var m0 = moisDe(d.date), part = Math.round(d.montant / n * 100) / 100, reste = Math.round((d.montant - part * (n - 1)) * 100) / 100;
@@ -2065,7 +2071,7 @@ function lignesBudget() {
 
 /* ---------- Lignes d'historique ---------- */
 function sousLigne(d) {
-  if (!estV(d)) return esc(d.categorie) + ' · ' + dateCourte(d.date);
+  if (!estVAff(d)) return esc(catAff(d)) + ' · ' + dateCourte(d.date);
   var t = [esc(vtLab(vtDe(d)))];
   if (Number(d.kwh) > 0) t.push(fmtU(d.kwh, 1) + ' ' + U() + (d.montant > 0 ? ' · ' + fmtU(d.montant / d.kwh, 3) + ' /' + U() : ''));
   if (Number(d.mois) > 1) t.push('sur ' + d.mois + ' mois');

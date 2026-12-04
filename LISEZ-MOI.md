@@ -1,4 +1,4 @@
-# Pilote 2.0 : Mes dépenses + voiture
+# Pilote 2.1 : Mes dépenses + voiture
 
 Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voiture**.
 
@@ -8,6 +8,7 @@ Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voitu
 - Saisie express et dictée : « Recharge Bevaix 45 kWh 13.50 » est reconnu.
 - Stats : Tout / Véhicule. Historique : filtre Véhicule.
 - Données : export JSON complet (dépenses + véhicule + copie brute de l'ancien Cockpit), copies automatiques sur le téléphone avec retour en arrière.
+- Vue voiture désactivée : les frais du véhicule s'affichent dans Transport (sans être modifiés), et reviennent dans Véhicule à la réactivation.
 - OCR supprimé.
 
 ## Données de l'ancien Cockpit
