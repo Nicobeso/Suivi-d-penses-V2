@@ -462,6 +462,13 @@ body{overflow-x:hidden}
 html,body{overflow-x:hidden;max-width:100%}
 main.wrap{overflow-x:clip}
 @supports not (overflow:clip){main.wrap{overflow-x:hidden}}
+/* ---------- Pastille animée des sélecteurs ---------- */
+.a-pill{position:relative}
+.a-pill>button{position:relative;z-index:1;transition:color .25s}
+.a-pill>button.on{background:transparent!important;box-shadow:none!important}
+.seg-pill{position:absolute;z-index:0;left:0;top:0;border-radius:9px;background:var(--surface);box-shadow:var(--shadow);pointer-events:none;transition:left .34s cubic-bezier(.3,1.25,.5,1),width .34s cubic-bezier(.3,1.25,.5,1),top .25s,height .25s,opacity .2s}
+#subtabs .seg-pill{border-radius:12px}
+.a-pill.pil-drag .seg-pill{transition:none}
 </style>
 </head>
 <body>
@@ -528,6 +535,7 @@ main.wrap{overflow-x:clip}
   <!-- STATS -->
   <section class="tab" id="tab-stats">
     <div class="seg vue-seg" id="stats-vue" hidden><button data-v="tout" class="on">Tout</button><button data-v="voiture">🚗 Véhicule</button></div>
+    <div id="stats-corps">
     <div id="stats-v" hidden>
       <div class="card cmp cliquable" id="cmp-stats" hidden></div>
       <div class="card"><h2>Où va l’argent</h2><div id="sv-donut"></div></div>
@@ -546,6 +554,7 @@ main.wrap{overflow-x:clip}
     <div class="card"><h2>À retenir</h2><div id="insights"></div></div>
     <div class="card"><h2>Où part ton argent</h2><div id="top-lieux"></div></div>
     <div class="card"><h2>Par jour de la semaine</h2><div class="bars" id="bars-jours" style="height:110px"></div></div>
+    </div>
   </section>
 
   <!-- HISTORIQUE -->
@@ -2135,7 +2144,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.12 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.13 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2809,8 +2818,17 @@ async function basculer(cibleFn, sens, action, depart) {
   } finally { poser(el, 0); poser(cibleFn(), 0); enTransition = false; }
   try { navigator.vibrate && navigator.vibrate(5); } catch (e) {}
 }
-function cibleMois() { return document.querySelector('.tab.active'); }
-function cibleVue() { return ongletActif() === 'home' ? (vueHome === 'voiture' ? $('#vue-voiture') : $('#vue-tout')) : $('#tab-stats'); }
+/* Ce qui bouge : le contenu seulement, les barres d'onglets restent fixes */
+function cibleContenu() {
+  var o = ongletActif();
+  if (o === 'home') return vueHome === 'voiture' ? $('#vue-voiture') : $('#vue-tout');
+  if (o === 'stats') return $('#stats-corps');
+  if (o === 'histo') return $('#h-liste');
+  if (o === 'reglages') return $('.sub.active') || document.querySelector('.tab.active');
+  return document.querySelector('.tab.active');
+}
+function cibleMois() { return cibleContenu(); }
+function cibleVue() { return cibleContenu(); }
 function changerMois(sens, depart) {
   basculer(cibleMois, sens, function () { moisAffiche = decalerMois(moisAffiche, sens); render(); }, depart);
   var t = $('#mois-titre'); if (t && t.animate && !MOINS_ANIM) t.animate([{ transform: 'translateX(' + (sens * 30) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: EASE_OUT, delay: 120, fill: 'backwards' });
@@ -2862,7 +2880,7 @@ function modeGeste(zone, o) {
   if (o === 'reglages') return 'sous';
   return null;
 }
-function cibleGeste(mode) { return mode === 'vue' ? cibleVue() : document.querySelector('.tab.active'); }
+function cibleGeste(mode) { return mode === 'onglet' ? document.querySelector('.tab.active') : cibleContenu(); }
 function voisin(mode, sens) {
   var o = ongletActif(), l, i;
   if (mode === 'vue') { var c = o === 'home' ? vueHome : statsVue; return sens > 0 ? (c === 'tout' ? '🚗 Véhicule' : null) : (c === 'voiture' ? '🏠 Tout' : null); }
@@ -2878,8 +2896,8 @@ function appliquerGeste(mode, sens, depart) {
   if (mode === 'mois') return changerMois(sens, depart);
   if (mode === 'vue') return changerVue(sens, depart);
   if (mode === 'onglet') { i = ORDRE_ONGLETS.indexOf(ongletActif()) + sens; var n = ORDRE_ONGLETS[i]; return basculer(tab, sens, function () { allerOngletBase(n); }, depart); }
-  if (mode === 'portee') { i = PORTEES.indexOf(filtre.portee) + sens; var pv = PORTEES[i]; return basculer(tab, sens, function () { filtre.portee = pv; $$('#h-portee button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === pv); }); renderHisto(); }, depart); }
-  if (mode === 'sous') { l = ordreSous(); i = l.indexOf(sousActif()) + sens; var sv = l[i]; return basculer(tab, sens, function () { allerSous(sv); window.scrollTo({ top: 0 }); }, depart); }
+  if (mode === 'portee') { i = PORTEES.indexOf(filtre.portee) + sens; var pv = PORTEES[i]; return basculer(cibleContenu, sens, function () { filtre.portee = pv; $$('#h-portee button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === pv); }); renderHisto(); }, depart); }
+  if (mode === 'sous') { l = ordreSous(); i = l.indexOf(sousActif()) + sens; var sv = l[i]; return basculer(cibleContenu, sens, function () { allerSous(sv); window.scrollTo({ top: 0 }); }, depart); }
 }
 var ind = null;
 function indicateur(txt, y, op) {
@@ -2910,10 +2928,12 @@ document.addEventListener('touchmove', function (e) {
   var sens = dx < 0 ? 1 : -1, nv = voisin(gl.mode, sens);
   gl.cible = nv; gl.dx = nv ? dx : dx * 0.25;
   poser(gl.el, gl.dx);
+  var cp = contPilule(gl.mode); if (cp) piluleSuit(cp, sens, nv ? Math.min(1, Math.abs(dx) / (innerWidth * 0.55)) : 0);
   indicateur(nv ? (sens > 0 ? nv + '  ›' : '‹  ' + nv) : '', gl.y, Math.min(1, Math.abs(dx) / 70));
 }, { passive: true });
 function finGeste(annule) {
   var g = gl; gl = null; indicateur('');
+  if (g) { var cp = contPilule(g.mode); if (cp) { cp.classList.remove('pil-drag'); requestAnimationFrame(function () { majPilule(cp); }); } }
   if (!g || g.axe !== 'x') return;
   var v = Math.abs(g.dx) / Math.max(1, Date.now() - g.t), sens = g.dx < 0 ? 1 : -1;
   if (!annule && g.cible && (Math.abs(g.dx) > innerWidth * 0.22 || (v > 0.45 && Math.abs(g.dx) > 30))) appliquerGeste(g.mode, sens, g.dx);
@@ -3093,6 +3113,51 @@ $('#cmp-card').addEventListener('click', ouvrirEco);
 $('#cmp-stats').addEventListener('click', ouvrirEco);
 $('#cmp-voit').addEventListener('click', ouvrirEco);
 
+/* =====================================================================
+   PILULE ANIMÉE : glisse d'un onglet à l'autre (Tout/Véhicule, Mois/Année/Tout,
+   sous-onglets des Réglages, et tous les sélecteurs)
+   ===================================================================== */
+function contPilule(mode) {
+  if (mode === 'vue') return ongletActif() === 'home' ? $('#vue-seg') : $('#stats-vue');
+  if (mode === 'portee') return $('#h-portee');
+  if (mode === 'sous') return $('#subtabs');
+  return null;
+}
+function boutonsDe(c) { return Array.prototype.filter.call(c.children, function (x) { return x.tagName === 'BUTTON'; }); }
+function piluleDe(c) {
+  var p = c.querySelector(':scope > .seg-pill');
+  if (!p) { p = document.createElement('span'); p.className = 'seg-pill'; c.insertBefore(p, c.firstChild); c.classList.add('a-pill'); }
+  return p;
+}
+function poserPilule(p, b) { p.style.left = b.offsetLeft + 'px'; p.style.top = b.offsetTop + 'px'; p.style.width = b.offsetWidth + 'px'; p.style.height = b.offsetHeight + 'px'; }
+function majPilule(c, net) {
+  if (!c || !c.offsetParent) return;
+  var b = c.querySelector(':scope > button.on'), p = piluleDe(c);
+  if (!b) { p.style.opacity = 0; return; }
+  if (net || !p.dataset.pret) { p.style.transition = 'none'; poserPilule(p, b); void p.offsetWidth; p.style.transition = ''; p.dataset.pret = '1'; }
+  else poserPilule(p, b);
+  p.style.opacity = 1;
+}
+function piluleSuit(c, sens, t) {
+  var bs = boutonsDe(c), cur = c.querySelector(':scope > button.on'), i = bs.indexOf(cur), nx = bs[i + sens], p = piluleDe(c);
+  if (!cur) return;
+  c.classList.add('pil-drag');
+  if (!nx) { t = 0; nx = cur; }
+  var L = function (a, b) { return a + (b - a) * t; };
+  p.style.left = L(cur.offsetLeft, nx.offsetLeft) + 'px'; p.style.width = L(cur.offsetWidth, nx.offsetWidth) + 'px';
+  p.style.top = L(cur.offsetTop, nx.offsetTop) + 'px'; p.style.height = L(cur.offsetHeight, nx.offsetHeight) + 'px';
+}
+function toutesPilules() { return $$('.seg, #subtabs').filter(function (c) { return boutonsDe(c).length > 1; }); }
+function majTousPilules(net) { toutesPilules().forEach(function (c) { majPilule(c, net); }); }
+toutesPilules().forEach(function (c) {
+  piluleDe(c);
+  try { new MutationObserver(function () { if (!c.classList.contains('pil-drag')) majPilule(c); }).observe(c, { attributes: true, subtree: true, attributeFilter: ['class', 'hidden'] }); } catch (e) {}
+});
+var _aob = allerOngletBase;
+allerOngletBase = function (n) { _aob(n); requestAnimationFrame(function () { majTousPilules(true); }); };
+window.addEventListener('resize', function () { majTousPilules(true); });
+setTimeout(function () { majTousPilules(true); }, 50);
+
 /* ---------- Import : sauvegardes Pilote 1, Cockpit et Pilote 2 ---------- */
 function jsonOu(t, def) { try { var v = typeof t === 'string' ? JSON.parse(t) : t; return v == null ? def : v; } catch (e) { return def; } }
 function fusionnerIdsMig(ids) {
@@ -3143,8 +3208,9 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.12', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.13', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
+  { v: '2.13', d: '4 déc. 2026', t: [['Onglets fixes, pastille animée', 'Quand tu glisses, seules les pages bougent : les barres d’onglets (Tout / Véhicule, Mois / Année / Tout, sous-onglets des Réglages) restent en place et leur pastille glisse d’un onglet à l’autre en suivant ton doigt.']] },
   { v: '2.12', d: '4 déc. 2026', t: [['Étiquette de destination', 'Pendant un glissement, l’étiquette « Stats › » s’affiche au-dessus ou en dessous de ton doigt, jamais dessous.']] },
   { v: '2.11', d: '4 déc. 2026', t: [['Correctif', 'La barre du bas ne sort plus de l’écran en passant d’une page à l’autre.']] },
   { v: '2.10', d: '4 déc. 2026', t: [['Page active bien visible', 'En bas, l’icône de la page où tu te trouves est en couleur, agrandie, sur une pastille verte avec un trait au-dessus ; les autres sont grisées.']] },
