@@ -1,4 +1,4 @@
-# Pilote 1.0.0 : Mes dépenses + Model Y Cockpit
+# Pilote 1.0.1 : Mes dépenses + Model Y Cockpit
 
 Pilote réunit tes deux applis dans une seule PWA :
 
@@ -19,14 +19,14 @@ Garde les anciennes applis jusqu'à ce que tu aies vérifié que tout est là.
 ## Mise en ligne (GitHub Pages)
 
 1. Crée un dépôt **Pilote** sur le compte Nicobeso.
-2. Envoie tout le contenu du zip à la racine, **avec les dossiers `depenses/` et `cockpit/`** (Add file > Upload files, depuis un ordinateur : glisse-dépose le contenu du dossier).
+2. Envoie tous les fichiers du zip à la racine (Add file > Upload files). Il n'y a aucun dossier : tout se fait depuis le téléphone.
 3. Settings > Pages > Branch `main` / root.
 4. Ouvre https://nicobeso.github.io/Pilote/ puis « Installer l'application ».
 
 ## Nouvelle version
 
 Change `CACHE` dans `sw.js` (pilote-v2…) et `PILOTE_VERSION` dans `index.html`.
-Pour mettre à jour un module : remplace `depenses/index.html` ou `cockpit/index.html`.
+Pour mettre à jour un module : remplace `depenses.html` ou `cockpit.html`.
 Les versions intégrées ont un petit « pont » en fin de script (`window.__pilote`) et n'enregistrent plus leur propre service worker.
 
-Un module ouvert seul (`/Pilote/depenses/`) renvoie vers Pilote. Ajoute `?seul=1` pour l'afficher seul.
+Un module ouvert seul (`depenses.html`) renvoie vers Pilote. Ajoute `?seul=1` pour l'afficher seul.

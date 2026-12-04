@@ -206,7 +206,7 @@ body:not(.sur-accueil) #btn-cfg{display:none}
 <script>
 (function () {
 'use strict';
-var PILOTE_VERSION = '1.0.0', PILOTE_DATE = '04.12.2026';
+var PILOTE_VERSION = '1.0.1', PILOTE_DATE = '04.12.2026';
 
 /* =========================================================
    Clés de stockage (identiques aux applis d'origine : rien n'est renommé)
@@ -439,8 +439,8 @@ function graphique(mCourant, compteVoit) {
    ========================================================= */
 var APPS = {
   accueil: { titre: 'Pilote', c: 'linear-gradient(90deg,#1E8A4A,#E82127)' },
-  depenses: { titre: 'Mes dépenses', src: 'depenses/index.html', c: '#1E8A4A' },
-  cockpit: { titre: 'Cockpit', src: 'cockpit/index.html', c: '#E82127' }
+  depenses: { titre: 'Mes dépenses', src: 'depenses.html', c: '#1E8A4A' },
+  cockpit: { titre: 'Cockpit', src: 'cockpit.html', c: '#E82127' }
 };
 var courant = 'accueil', frames = {}, prets = {}, attente = { depenses: [], cockpit: [] };
 
@@ -813,7 +813,7 @@ async function ouvrirDonnees() {
     '<div class="ligne-opt"><div><b>Compter la voiture dans le total</b><small>Les doublons ne sont jamais comptés deux fois</small></div><label class="inter"><input type="checkbox" id="o-voit"' + (cfg.inclureVehicule ? ' checked' : '') + '><span></span></label></div>' +
     '<div class="ligne-opt"><div><b>Ouvrir Pilote sur</b></div><div class="choix" id="o-ouv"><button data-v="accueil">Accueil</button><button data-v="depenses">Dépenses</button><button data-v="cockpit">Cockpit</button></div></div>' +
     '<div class="ligne-opt"><div><b>Mise à jour</b><small>Sauvegarde complète puis rechargement</small></div><button class="btn petit alt" id="o-maj">Forcer</button></div>' +
-    '<div class="versions">Pilote ' + PILOTE_VERSION + ' (' + PILOTE_DATE + ') · Mes dépenses ' + esc(versionModule('depenses', '4.6')) + ' · Cockpit ' + esc(versionModule('cockpit', '14.2.0')) + '<br>Mode : ' + (estInstallee() ? 'application installée' : 'navigateur') + ' · <span id="v-cache">cache : …</span><br><a href="depenses/recuperation.html?seul=1" style="color:inherit">Outil de récupération des dépenses</a></div>' +
+    '<div class="versions">Pilote ' + PILOTE_VERSION + ' (' + PILOTE_DATE + ') · Mes dépenses ' + esc(versionModule('depenses', '4.6')) + ' · Cockpit ' + esc(versionModule('cockpit', '14.2.0')) + '<br>Mode : ' + (estInstallee() ? 'application installée' : 'navigateur') + ' · <span id="v-cache">cache : …</span><br><a href="recuperation.html" style="color:inherit">Outil de récupération des dépenses</a></div>' +
     '<button class="btn alt" style="margin-top:16px" id="d-fermer">Fermer</button>';
   $('#fd-corps').innerHTML = h;
   if (!$('#f-donnees').classList.contains('on')) ouvrirFeuille('#f-donnees');
