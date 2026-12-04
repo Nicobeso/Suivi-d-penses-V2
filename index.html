@@ -404,6 +404,28 @@ body.dark{--danger-soft:#6b3030}
 .eco-bars.sans-pos .eco-haut{flex:0 0 0}
 .eco-bars.sans-neg{height:160px}
 .eco-head .seg button{white-space:nowrap}
+/* ---------- Fluidité & bilan ---------- */
+.wiz-foot{display:none!important}
+.wiz-body{cursor:pointer;padding-bottom:18px}
+.wz-tap{text-align:center;font-size:12.5px;font-weight:700;color:var(--text-muted);margin:16px 0 0}
+.wiz-step{will-change:transform}
+.wiz-step{animation-duration:.32s!important;animation-timing-function:cubic-bezier(.22,.9,.3,1)!important}
+@keyframes wz-in{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes wz-back{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+#vue-tout,#vue-voiture,.tab{will-change:transform}
+body{overflow-x:hidden}
+#cmp-voit{cursor:pointer}
+/* ---------- Nouveautés ---------- */
+#nv-backdrop{z-index:120}
+.nv-dlg{max-height:86vh;overflow-y:auto}
+.nv-tete{display:flex;justify-content:space-between;align-items:baseline;padding:12px 2px 4px;border-bottom:1px solid var(--border-light);font-size:13px;font-weight:800;color:var(--accent)}
+.nv-tete b{color:var(--text-muted);font-weight:700;font-size:12px}
+.nv-item{display:flex;gap:10px;padding:8px 0;font-size:14px;line-height:1.4}
+.nv-item b{display:block}
+.nv-item small{display:block;color:var(--text-muted);font-weight:500;font-size:13px;margin-top:1px}
+.nv-ok{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:1px}
+.nv-anciens{margin-top:12px;border:1px solid var(--border-light);border-radius:14px;padding:10px 12px}
+.nv-anciens summary{font-weight:800;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -458,6 +480,7 @@ body.dark{--danger-soft:#6b3030}
         <div class="pills" id="v-pills"></div>
       </div>
       <div class="kpis" id="v-kpis"></div>
+      <div class="card cmp" id="cmp-voit" hidden></div>
       <div class="card"><div class="card-head"><h2 id="v-rapide-t">Recharge rapide</h2></div><div class="qrow" id="v-rapide"></div></div>
       <div class="card"><h2>Par type</h2><div id="v-types"></div></div>
       <div class="card"><h2>6 derniers mois</h2><div class="bars" id="v-bars"></div><p class="hint" id="v-bars-hint"></p></div>
@@ -662,6 +685,7 @@ body.dark{--danger-soft:#6b3030}
     <div class="card">
       <h2>Version de l’application</h2>
       <div class="mois-info" id="ver-info"></div>
+      <button class="btn" id="b-histo-maj">📜 Historique des mises à jour</button>
       <button class="btn" id="b-maj">🔄 Forcer la mise à jour</button>
       <p class="hint">Vide le cache de l’application et recharge la dernière version. Tes dépenses ne sont pas touchées.</p>
     </div>
@@ -831,6 +855,17 @@ body.dark{--danger-soft:#6b3030}
   <div class="dlg-apercu" id="vi-sum" style="text-align:left;color:var(--text)"></div>
   <div class="imp-wrap"><table class="imp-table"><thead><tr><th></th><th>Date</th><th>Lieu</th><th>kWh</th><th>CHF</th></tr></thead><tbody id="vi-tb"></tbody></table></div>
   <button class="primary" id="vi-go">Importer</button>
+</div>
+
+<!-- Nouveautés / historique des mises à jour -->
+<div class="backdrop" id="nv-backdrop"></div>
+<div class="dlg nv-dlg" id="nv" role="dialog" aria-modal="true" aria-labelledby="nv-t">
+  <div class="dlg-head">
+    <h2 id="nv-t">✨ Nouveautés</h2>
+    <button class="icon-btn" id="nv-x" aria-label="Fermer" style="width:38px;height:38px;font-size:15px">✕</button>
+  </div>
+  <div id="nv-corps"></div>
+  <button class="primary" id="nv-ok">Compris</button>
 </div>
 
 <!-- Page Économies : électrique vs essence -->
@@ -1685,8 +1720,8 @@ function calculerBilan() {
   var prevAll = duMois(prev);
   var prevItems = prevAll.filter(function (d) { return d.date <= coupe; });
   var a = {}, b = {};
-  curItems.forEach(function (d) { a[d.categorie] = (a[d.categorie] || 0) + d.montant; });
-  prevItems.forEach(function (d) { b[d.categorie] = (b[d.categorie] || 0) + d.montant; });
+  curItems.forEach(function (d) { if (horsEnergie(d)) return; a[d.categorie] = (a[d.categorie] || 0) + d.montant; });
+  prevItems.forEach(function (d) { if (horsEnergie(d)) return; b[d.categorie] = (b[d.categorie] || 0) + d.montant; });
   var noms = Object.keys(a);
   Object.keys(b).forEach(function (k) { if (noms.indexOf(k) === -1) noms.push(k); });
   var cats = noms.map(function (k) { var c = a[k] || 0, p = b[k] || 0; return { n: k, cur: c, prev: p, delta: c - p }; })
@@ -1729,8 +1764,8 @@ function etapeCats(b) {
   if (!b.cats.length) return tete + '<p class="wz-note">Aucune dépense à comparer pour l’instant.</p>';
   var rows = b.cats.slice(0, 6).map(function (c) {
     var mx = Math.max(c.cur, c.prev, 0.01);
-    var ci = catInfo(c.n), cls = Math.abs(c.delta) < 0.005 ? 'eq' : c.delta > 0 ? 'up' : 'down';
-    return '<div class="wz-cat"><div class="wz-cat-top"><div class="ico" style="--c:' + ci.c + '">' + ci.i + '</div><div class="wz-cat-name">' + esc(c.n) + '</div><div class="wz-cat-d ' + cls + ' nums">' + signe(c.delta) + fmt(Math.abs(c.delta)) + '</div></div>' +
+    var ci = c.n === 'Véhicule' ? catInfo(vtLab('Recharge')) : catInfo(c.n), cls = Math.abs(c.delta) < 0.005 ? 'eq' : c.delta > 0 ? 'up' : 'down';
+    return '<div class="wz-cat"><div class="wz-cat-top"><div class="ico" style="--c:' + ci.c + '">' + ci.i + '</div><div class="wz-cat-name">' + esc(nomBilan(c.n)) + '</div><div class="wz-cat-d ' + cls + ' nums">' + signe(c.delta) + fmt(Math.abs(c.delta)) + '</div></div>' +
       '<div class="wz-pair nums">' +
         '<div><span class="tr"><i style="width:' + (c.cur / mx * 100).toFixed(1) + '%;background:' + ci.c + '"></i></span><b>' + fmt(c.cur) + '</b></div>' +
         '<div><span class="tr"><i style="width:' + (c.prev / mx * 100).toFixed(1) + '%;background:var(--text-muted);opacity:.45"></i></span><b>' + fmt(c.prev) + '</b></div>' +
@@ -1739,9 +1774,9 @@ function etapeCats(b) {
   var hausse = b.cats.filter(function (c) { return c.delta > 0.005; }).sort(function (x, y) { return y.delta - x.delta; })[0];
   var baisse = b.cats.filter(function (c) { return c.delta < -0.005; }).sort(function (x, y) { return x.delta - y.delta; })[0];
   var l = '';
-  if (hausse) l += '<div class="wz-line"><span class="e">📈</span><div>Plus forte hausse : <b>' + esc(hausse.n) + '</b><small>+' + fmt(hausse.delta) + ' CHF par rapport au mois dernier</small></div></div>';
-  if (baisse) l += '<div class="wz-line"><span class="e">📉</span><div>Plus forte baisse : <b>' + esc(baisse.n) + '</b><small>−' + fmt(Math.abs(baisse.delta)) + ' CHF par rapport au mois dernier</small></div></div>';
-  return tete + '<p class="wz-note" style="margin:-6px 0 6px;text-align:left">Barre colorée : ce mois-ci · barre grise : mois dernier, à la même date.</p>' + rows + (l ? '<div style="margin-top:6px">' + l + '</div>' : '');
+  if (hausse) l += '<div class="wz-line"><span class="e">📈</span><div>Plus forte hausse : <b>' + esc(nomBilan(hausse.n)) + '</b><small>+' + fmt(hausse.delta) + ' CHF par rapport au mois dernier</small></div></div>';
+  if (baisse) l += '<div class="wz-line"><span class="e">📉</span><div>Plus forte baisse : <b>' + esc(nomBilan(baisse.n)) + '</b><small>−' + fmt(Math.abs(baisse.delta)) + ' CHF par rapport au mois dernier</small></div></div>';
+  return tete + '<p class="wz-note" style="margin:-6px 0 6px;text-align:left">Barre colorée : ce mois-ci · barre grise : mois dernier, à la même date.' + (b.cats.some(function (c) { return c.n === 'Véhicule'; }) ? ' Voiture : ' + (ice() ? 'carburant' : 'électricité') + ' seulement.' : '') + '</p>' + rows + (l ? '<div style="margin-top:6px">' + l + '</div>' : '');
 }
 
 function etapeRythme(b) {
@@ -1770,7 +1805,7 @@ function etapeRythme(b) {
 var wizEtapes = [etapeResume, etapeCats, etapeRythme];
 function dessinerWiz(dir) {
   var corps = $('#wiz-body');
-  corps.innerHTML = '<div class="wiz-step' + (dir < 0 ? ' back' : '') + '">' + wizEtapes[wizEtape](wizData) + '</div>';
+  corps.innerHTML = '<div class="wiz-step' + (dir < 0 ? ' back' : '') + '">' + wizEtapes[wizEtape](wizData) + '<p class="wz-tap">' + (wizEtape === wizEtapes.length - 1 ? 'Touche pour fermer' : 'Touche pour continuer') + (wizEtape > 0 ? ' · glisse vers la droite pour revenir' : '') + '</p></div>';
   corps.scrollTop = 0;
   $$('#wiz-dots i').forEach(function (el, i) { el.classList.toggle('on', i <= wizEtape); });
   $('#wiz-prev').hidden = wizEtape === 0;
@@ -1788,13 +1823,6 @@ $('#wiz-body').addEventListener('click', function (e) {
   if (e.target.closest('#wz-salaire')) { fermerBilan(); ouvrirSalaire(); return; }
   if (e.target.closest('#wz-jamais')) { ecrire(K.bilan, 'never'); majBilanSeg(); fermerBilan(); toast('Bilan désactivé · réactivable dans Réglages'); }
 });
-var tx0 = null;
-$('#wiz-body').addEventListener('touchstart', function (e) { tx0 = e.touches[0].clientX; }, { passive: true });
-$('#wiz-body').addEventListener('touchend', function (e) {
-  if (tx0 === null) return;
-  var dx = e.changedTouches[0].clientX - tx0; tx0 = null;
-  if (dx < -60) bilanSuivant(); else if (dx > 60) bilanPrecedent();
-}, { passive: true });
 
 function majBilanSeg() { var m = lire(K.bilan, 'daily'); $$('#bilan-seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === m); }); }
 $$('#bilan-seg button').forEach(function (b) { b.onclick = function () { ecrire(K.bilan, b.dataset.v); majBilanSeg(); }; });
@@ -2057,7 +2085,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.5 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.7 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2181,10 +2209,10 @@ function htmlComparatif(m, lbl) {
     '<div class="cb"><span>' + (ice() ? 'Si électrique' : 'Si essence') + '</span><div class="cbt"><i style="width:' + Math.max(3, alt / mx * 100) + '%;background:var(--text-muted)"></i></div><b class="nums">' + fmt0(alt) + '</b></div>';
 }
 function renderCmp() {
-  var el = $('#cmp-card');
-  if (!voitOn() || !vcfg.comparer) { el.hidden = true; return; }
+  var el = $('#cmp-card'), el2 = $('#cmp-voit');
+  if (!voitOn() || !vcfg.comparer) { el.hidden = true; el2.hidden = true; return; }
   var m = metriquesV(voitDuMois(moisAffiche));
-  if (!(m.kwh > 0 && m.alt > 0)) { el.hidden = true; return; }
+  if (!(m.kwh > 0 && m.alt > 0)) { el.hidden = true; el2.hidden = true; return; }
   var an = moisAffiche.slice(0, 4), cum = { cout: 0, alt: 0 };
   for (var i = 0; i < 12; i++) {
     var mm = decalerMois(moisAffiche, -i); if (mm.slice(0, 4) !== an) break;
@@ -2195,6 +2223,7 @@ function renderCmp() {
     '<p class="hint">Estimé sur ≈ ' + fmt0(m.km) + ' km · ' + (ice() ? 'électrique à ' + fmtU(vcfg.cons, 1) + ' kWh/100 et ' + fmtU(vcfg.elec, 2) + ' CHF/kWh' : 'essence à ' + fmtU(vcfg.lper, 1) + ' L/100 et ' + fmtU(vcfg.fuel, 2) + ' CHF/L') + '.' +
     (Math.abs(gainAn) >= 1 ? ' Depuis janvier ' + an + ' : <b>' + (gainAn >= 0 ? fmt0(gainAn) + ' CHF ' + (ice() ? 'en faveur de l’électrique' : 'économisés') : fmt0(-gainAn) + ' CHF ' + (ice() ? 'en faveur de ta thermique' : 'de plus qu’en essence')) + '</b>.' : '') + '</p><p class="hint lien-eco">Voir les économies mois par mois ›</p>';
   el.hidden = false;
+  el2.innerHTML = el.innerHTML; el2.hidden = false;
 }
 
 /* ---------- Compteur (repris du Cockpit) ---------- */
@@ -2697,54 +2726,134 @@ async function renderCopies() {
 }
 
 /* =====================================================================
-   GLISSER : Tout ⇄ Véhicule, et changement de mois
+   GLISSER (suit le doigt) : Tout ⇄ Véhicule, mois, bilan
    - sur le mois affiché (en-tête) : mois précédent / suivant, partout
    - Accueil et Stats, vue voiture active : Tout ⇄ Véhicule
    - Accueil et Stats, vue voiture désactivée : mois précédent / suivant
    ===================================================================== */
-var glisse = null;
-function fenetreOuverte() { return !!document.querySelector('.sheet.on, .dlg.on, .wiz.on, #eco.on'); }
+var MOINS_ANIM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+var EASE_OUT = 'cubic-bezier(.22,.9,.3,1)', EASE_IN = 'cubic-bezier(.5,0,.75,.4)';
+function fenetreOuverte() { return !!document.querySelector('.sheet.on, .dlg.on, #eco.on'); }
 function ongletActif() { var t = document.querySelector('.tab.active'); return t ? t.id.replace('tab-', '') : ''; }
-function animerGlisse(el, sens) {
-  try { if (el && el.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) el.animate([{ transform: 'translateX(' + (sens * 28) + 'px)', opacity: 0.35 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.3,1)' }); } catch (e) {}
+function poser(el, x) { if (!el) return; el.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : ''; el.style.opacity = x ? String(Math.max(0.35, 1 - Math.abs(x) / (innerWidth * 1.1))) : ''; }
+function anim(el, de, a, ms, ease) {
+  return new Promise(function (ok) {
+    if (!el || !el.animate || MOINS_ANIM) { ok(); return; }
+    var op = function (x) { return Math.max(0.2, 1 - Math.abs(x) / (innerWidth * 1.1)); };
+    var an = el.animate([{ transform: 'translate3d(' + de + 'px,0,0)', opacity: op(de) }, { transform: 'translate3d(' + a + 'px,0,0)', opacity: op(a) }], { duration: ms, easing: ease, fill: 'forwards' });
+    an.onfinish = function () { ok(); try { an.cancel(); } catch (e) {} };
+  });
 }
-function changerMois(sens) {
-  moisAffiche = decalerMois(moisAffiche, sens); render();
-  animerGlisse($('#mois-titre'), sens); animerGlisse(document.querySelector('.tab.active'), sens);
-  try { navigator.vibrate && navigator.vibrate(6); } catch (e) {}
+/* Transition complète : la vue part d'un côté, la nouvelle arrive de l'autre */
+var enTransition = false;
+async function basculer(cibleFn, sens, action, depart) {
+  if (enTransition) return; enTransition = true;
+  var el = cibleFn(), W = innerWidth;
+  try {
+    await anim(el, depart || 0, -sens * W * 0.55, depart ? 140 : 170, EASE_IN);
+    action();
+    var el2 = cibleFn();
+    if (el2 !== el) poser(el, 0);
+    poser(el2, 0);
+    await anim(el2, sens * W * 0.4, 0, 300, EASE_OUT);
+  } finally { poser(el, 0); poser(cibleFn(), 0); enTransition = false; }
+  try { navigator.vibrate && navigator.vibrate(5); } catch (e) {}
 }
-function changerVue(sens) {
-  var onglet = ongletActif(), voiture = sens > 0;
-  if (onglet === 'home') {
-    if ((vueHome === 'voiture') === voiture) return;
-    vueHome = voiture ? 'voiture' : 'tout'; renderVueSeg(); renderVoiture(); renderCmp();
-    animerGlisse(voiture ? $('#vue-voiture') : $('#vue-tout'), sens);
-  } else {
-    if ((statsVue === 'voiture') === voiture) return;
-    statsVue = voiture ? 'voiture' : 'tout'; renderVueSeg(); renderStats();
-    animerGlisse(document.querySelector('#tab-stats'), sens);
-  }
-  window.scrollTo({ top: 0 });
-  try { navigator.vibrate && navigator.vibrate(6); } catch (e) {}
+function cibleMois() { return document.querySelector('.tab.active'); }
+function cibleVue() { return ongletActif() === 'home' ? (vueHome === 'voiture' ? $('#vue-voiture') : $('#vue-tout')) : $('#tab-stats'); }
+function changerMois(sens, depart) {
+  basculer(cibleMois, sens, function () { moisAffiche = decalerMois(moisAffiche, sens); render(); }, depart);
+  var t = $('#mois-titre'); if (t && t.animate && !MOINS_ANIM) t.animate([{ transform: 'translateX(' + (sens * 30) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: EASE_OUT, delay: 120, fill: 'backwards' });
 }
+function changerVue(sens, depart) {
+  var voiture = sens > 0, home = ongletActif() === 'home';
+  if (home ? (vueHome === 'voiture') === voiture : (statsVue === 'voiture') === voiture) { if (depart) anim(cibleVue(), depart, 0, 260, EASE_OUT).then(function () { poser(cibleVue(), 0); }); return; }
+  basculer(cibleVue, sens, function () {
+    if (home) { vueHome = voiture ? 'voiture' : 'tout'; renderVueSeg(); renderVoiture(); renderCmp(); }
+    else { statsVue = voiture ? 'voiture' : 'tout'; renderVueSeg(); renderStats(); }
+    window.scrollTo({ top: 0 });
+  }, depart);
+}
+/* Boutons Tout / Véhicule et flèches de mois : même animation */
+$$('#vue-seg button').forEach(function (b) { b.onclick = function () { var v = b.dataset.v; if (v !== vueHome) changerVue(v === 'voiture' ? 1 : -1); }; });
+$$('#stats-vue button').forEach(function (b) { b.onclick = function () { var v = b.dataset.v; if (v !== statsVue) changerVue(v === 'voiture' ? 1 : -1); }; });
+['#mois-prec', '#mois-suiv'].forEach(function (id, k) {
+  var b = $(id); if (!b) return; var n = b.cloneNode(true); b.parentNode.replaceChild(n, b);
+  n.addEventListener('click', function () { changerMois(k ? 1 : -1); });
+});
+/* Changement d'onglet (barre du bas) : glissement selon l'ordre des onglets */
+var ORDRE_ONGLETS = ['home', 'stats', 'histo', 'reglages'];
+var allerOngletBase = allerOnglet;
+allerOnglet = function (nom) {
+  var avant = ongletActif(); allerOngletBase(nom);
+  if (avant === nom || MOINS_ANIM) return;
+  var sens = ORDRE_ONGLETS.indexOf(nom) > ORDRE_ONGLETS.indexOf(avant) ? 1 : -1, el = $('#tab-' + nom);
+  if (el && el.animate) el.animate([{ transform: 'translate3d(' + (sens * 36) + 'px,0,0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EASE_OUT });
+};
+$$('.tabbar .t').forEach(function (b) { b.onclick = function () { allerOnglet(b.dataset.tab); }; });
+
+/* Le geste lui-même */
+var gl = null;
 document.addEventListener('touchstart', function (e) {
-  glisse = null;
-  if (e.touches.length !== 1 || fenetreOuverte()) return;
+  gl = null;
+  if (e.touches.length !== 1 || fenetreOuverte() || enTransition) return;
+  if (document.querySelector('.wiz.on')) return;
   var t = e.target, enTete = !!t.closest('#top .month-nav');
-  if (!enTete && t.closest('input, select, textarea, .qrow, .imp-wrap, .tabbar')) return;
+  if (!enTete && t.closest('input, select, textarea, .qrow, .imp-wrap, .tabbar, .eco-table-w')) return;
   var o = ongletActif();
   if (!enTete && o !== 'home' && o !== 'stats') return;
-  glisse = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), enTete: enTete };
+  var mode = enTete || !voitOn() ? 'mois' : 'vue';
+  gl = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), mode: mode, axe: null, dx: 0, el: mode === 'mois' ? cibleMois() : cibleVue() };
 }, { passive: true });
-document.addEventListener('touchend', function (e) {
-  var g = glisse; glisse = null;
-  if (!g || fenetreOuverte()) return;
-  var p = e.changedTouches[0], dx = p.clientX - g.x, dy = p.clientY - g.y;
-  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - g.t > 800) return;
-  var sens = dx < 0 ? 1 : -1;   /* vers la gauche = suivant (Véhicule / mois suivant) */
-  if (g.enTete || !voitOn()) changerMois(sens); else changerVue(sens);
+document.addEventListener('touchmove', function (e) {
+  if (!gl) return;
+  var p = e.touches[0], dx = p.clientX - gl.x, dy = p.clientY - gl.y;
+  if (!gl.axe) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; gl.axe = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'; }
+  if (gl.axe !== 'x') return;
+  /* résistance aux bords : pas de vue « avant Tout » ni « après Véhicule » */
+  var bloque = gl.mode === 'vue' && ((dx > 0 && (ongletActif() === 'home' ? vueHome : statsVue) === 'tout') || (dx < 0 && (ongletActif() === 'home' ? vueHome : statsVue) === 'voiture'));
+  gl.dx = bloque ? dx * 0.25 : dx;
+  poser(gl.el, gl.dx);
 }, { passive: true });
-document.addEventListener('touchcancel', function () { glisse = null; }, { passive: true });
+function finGeste(annule) {
+  var g = gl; gl = null;
+  if (!g || g.axe !== 'x') return;
+  var v = Math.abs(g.dx) / Math.max(1, Date.now() - g.t), sens = g.dx < 0 ? 1 : -1;
+  if (!annule && (Math.abs(g.dx) > innerWidth * 0.22 || (v > 0.45 && Math.abs(g.dx) > 30))) {
+    if (g.mode === 'mois') changerMois(sens, g.dx); else changerVue(sens, g.dx);
+  } else anim(g.el, g.dx, 0, 260, EASE_OUT).then(function () { poser(g.el, 0); });
+}
+document.addEventListener('touchend', function () { finGeste(false); }, { passive: true });
+document.addEventListener('touchcancel', function () { finGeste(true); }, { passive: true });
+
+/* ---------- Bilan : appui = étape suivante, glisser = suit le doigt ---------- */
+function horsEnergie(d) { return !!d.vtype && vtDe(d) !== 'Recharge'; }
+function nomBilan(n) { return n === 'Véhicule' ? (ice() ? 'Carburant voiture' : 'Électricité voiture') : n; }
+var wzG = null;
+$('#wiz-body').addEventListener('touchstart', function (e) { wzG = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), axe: null, dx: 0 }; }, { passive: true });
+$('#wiz-body').addEventListener('touchmove', function (e) {
+  if (!wzG) return; var p = e.touches[0], dx = p.clientX - wzG.x, dy = p.clientY - wzG.y;
+  if (!wzG.axe) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; wzG.axe = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'; }
+  if (wzG.axe !== 'x') return;
+  var bord = (dx > 0 && wizEtape === 0);
+  wzG.dx = bord ? dx * 0.25 : dx; poser($('#wiz-body .wiz-step'), wzG.dx);
+}, { passive: true });
+$('#wiz-body').addEventListener('touchend', function () {
+  var g = wzG; wzG = null; if (!g || g.axe !== 'x') return;
+  g.ignorerClic = true; wizIgnorerClic = Date.now();
+  var el = $('#wiz-body .wiz-step'), v = Math.abs(g.dx) / Math.max(1, Date.now() - g.t);
+  if (Math.abs(g.dx) > 70 || (v > 0.45 && Math.abs(g.dx) > 30)) {
+    if (g.dx > 0 && wizEtape > 0) { anim(el, g.dx, innerWidth * 0.6, 140, EASE_IN).then(function () { bilanPrecedent(); }); return; }
+    if (g.dx < 0) { anim(el, g.dx, -innerWidth * 0.6, 140, EASE_IN).then(function () { bilanSuivant(); }); return; }
+  }
+  anim(el, g.dx, 0, 240, EASE_OUT).then(function () { poser(el, 0); });
+}, { passive: true });
+var wizIgnorerClic = 0;
+$('#wiz-body').addEventListener('click', function (e) {
+  if (Date.now() - wizIgnorerClic < 400) return;
+  if (e.target.closest('button, a, input')) return;
+  bilanSuivant();
+});
 
 /* =====================================================================
    STATS › VÉHICULE (vue reprise du Cockpit) + PAGE ÉCONOMIES
@@ -2886,6 +2995,7 @@ $('#eco-x').onclick = function () { fermerEco(); };
 $$('#eco-portee button').forEach(function (b) { b.onclick = function () { ecoPortee = b.dataset.v; renderEco(); }; });
 $('#cmp-card').addEventListener('click', ouvrirEco);
 $('#cmp-stats').addEventListener('click', ouvrirEco);
+$('#cmp-voit').addEventListener('click', ouvrirEco);
 
 /* ---------- Import : sauvegardes Pilote 1, Cockpit et Pilote 2 ---------- */
 function jsonOu(t, def) { try { var v = typeof t === 'string' ? JSON.parse(t) : t; return v == null ? def : v; } catch (e) { return def; } }
@@ -2934,6 +3044,70 @@ async function convertirImport(p) {
   return p;
 }
 
+/* =====================================================================
+   NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
+   ===================================================================== */
+var VERSION_NUM = '2.7', CLE_VU = 'piloteVersionVue';
+var JOURNAL = [
+  { v: '2.7', d: '4 déc. 2026', t: [
+    ['Historique des mises à jour', 'De retour dans Réglages › Données, avec celles du Cockpit et de Mes dépenses. Les nouveautés s’affichent une fois après chaque mise à jour.']] },
+  { v: '2.6', d: '4 déc. 2026', t: [
+    ['Comparatif partout', 'La carte « Électrique ou essence ? » est sur l’accueil Tout et sur l’accueil Véhicule.'],
+    ['Bilan simplifié', 'Un appui passe à l’étape suivante et ferme à la dernière ; glisser vers la droite revient en arrière. Pour la voiture, seule l’énergie est comparée.'],
+    ['Bascules fluides', 'L’écran suit le doigt quand tu glisses entre Tout et Véhicule ou entre les mois.']] },
+  { v: '2.5', d: '4 déc. 2026', t: [['Nouveau logo', 'Le portefeuille vert avec sa pièce dorée.']] },
+  { v: '2.4', d: '4 déc. 2026', t: [['Icônes véhicule', 'Dans « Où part ton argent » : ⚡ recharge, 🛡️ assurance, 🔧 entretien…']] },
+  { v: '2.3', d: '4 déc. 2026', t: [
+    ['Stats › Véhicule', 'Où va l’argent par station, courbe du prix au kWh et classement des stations, comme dans le Cockpit.'],
+    ['Page Économies', 'Gain ou perte face à l’essence mois par mois, cumul, seuil de rentabilité et tableau détaillé.']] },
+  { v: '2.2', d: '4 déc. 2026', t: [['Glisser', 'Glisse pour passer de Tout à Véhicule, ou sur le mois affiché pour changer de mois.']] },
+  { v: '2.1', d: '4 déc. 2026', t: [['Vue voiture désactivée', 'Les frais du véhicule s’affichent dans Transport, sans être modifiés.']] },
+  { v: '2.0', d: '4 déc. 2026', t: [
+    ['Une seule appli', 'Le Cockpit rejoint Mes dépenses : catégorie 🚗 Véhicule, saisie en kWh et CHF/kWh, vue Véhicule avec compteur, comparatif électrique / essence.'],
+    ['Intégration sans perte', 'Les entrées du Cockpit sont reprises, les doublons validés à la main, l’ancien stockage gardé intact.'],
+    ['Copies automatiques', 'Une copie complète chaque jour et avant chaque opération sensible, avec retour en arrière.']] },
+  { v: '1.0', d: '4 déc. 2026', t: [['Pilote', 'Premier regroupement des deux applis avec un accueil commun.']] }
+];
+var JOURNAL_ANCIENS = [
+  { titre: 'Model Y Cockpit', l: [
+    { v: '14.2.0', d: '3 déc. 2026', t: [['Stats : recharges seulement', 'Les cartes du haut ne comptaient que les recharges, sauf avec « Répartir ».']] },
+    { v: '14.1.0', d: '3 déc. 2026', t: [['Mise à jour avec sauvegarde', 'Bandeau proposant de sauvegarder avant de mettre à jour.'], ['Nouvelle icône', 'Le logo rouge de l’en-tête.']] },
+    { v: '14.0.0', d: '3 déc. 2026', t: [['Compteur parlant', 'Comparaison avec le mois dernier à la même date.'], ['Choix du mois dans Stats', 'Flèches ou liste.'], ['Version et nouveautés', 'Numéro de version visible et nouveautés après mise à jour.']] },
+    { v: '13.0.0', d: '29 nov. 2026', t: [['Électrique ou thermique', 'Unités et comparatif adaptés.'], ['Stats enrichies', 'Détail par station, Supercharger / Divers, assurances réparties.'], ['Réglages en onglets', 'Véhicule, Apparence, Importer, Sauvegarde, Partager.']] }
+  ] },
+  { titre: 'Mes dépenses', l: [
+    { v: '4.6', d: '3 déc. 2026', t: [['Suggestions de budget', 'Réaliste ou ambitieux, basées sur les mois précédents.']] },
+    { v: '4.x', d: 'déc. 2026', t: [['Mois au salaire', 'Les mois commencent au versement du salaire (week-ends et jours fériés gérés).'], ['Bilan à l’ouverture', 'Comparaison avec le mois précédent à la même date.'], ['Réglages en sous-onglets', 'Mois, Budgets, Apparence, Données.'], ['Dictée', 'Pop-up pour valider ou recommencer.']] }
+  ] }
+];
+function htmlVersions(liste, toutes) {
+  return liste.map(function (c) {
+    return (toutes || liste.length > 1 ? '<div class="nv-tete"><span>Version ' + esc(c.v) + '</span><b>' + esc(c.d) + '</b></div>' : '') +
+      c.t.map(function (t) { return '<div class="nv-item"><span class="nv-ok">✓</span><div><b>' + esc(t[0]) + '</b><small>' + esc(t[1]) + '</small></div></div>'; }).join('');
+  }).join('');
+}
+function vNum(v) { return String(v).split('.').map(Number); }
+function plusRecente(a, b) { var x = vNum(a), y = vNum(b); for (var i = 0; i < 3; i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; }
+function ouvrirNouveautes(vu, tout) {
+  var liste = tout ? JOURNAL : JOURNAL.filter(function (c) { return !vu || plusRecente(c.v, vu); });
+  if (!liste.length) liste = JOURNAL.slice(0, 1);
+  if (!tout && !vu) liste = JOURNAL.slice(0, 1);
+  $('#nv-t').textContent = tout ? '📜 Historique des mises à jour' : '✨ Nouveautés de la version ' + liste[0].v;
+  var h = '<p class="hint" style="margin-top:0">' + (tout ? 'Version actuelle : Pilote ' + VERSION_NUM : 'Mise à jour installée') + '</p>' + htmlVersions(liste, tout);
+  if (tout) h += JOURNAL_ANCIENS.map(function (a) { return '<details class="nv-anciens"><summary>Avant Pilote : ' + esc(a.titre) + '</summary>' + htmlVersions(a.l, true) + '</details>'; }).join('');
+  $('#nv-corps').innerHTML = h;
+  $('#nv').classList.add('on'); $('#nv-backdrop').classList.add('on');
+}
+function fermerNouveautes() { $('#nv').classList.remove('on'); $('#nv-backdrop').classList.remove('on'); }
+$('#nv-ok').onclick = fermerNouveautes; $('#nv-x').onclick = fermerNouveautes; $('#nv-backdrop').onclick = fermerNouveautes;
+$('#b-histo-maj').onclick = function () { ouvrirNouveautes(null, true); };
+function nouveautesAuto() {
+  var vu = null; try { vu = localStorage.getItem(CLE_VU); localStorage.setItem(CLE_VU, VERSION_NUM); } catch (e) {}
+  if (vu === VERSION_NUM) return false;
+  if (!depenses.length && !vu) return false;
+  setTimeout(function () { ouvrirNouveautes(vu, false); }, 600); return true;
+}
+
 /* ---------- Démarrage ---------- */
 reprendreReglagesCockpit();
 reconstruireApprentissage();
@@ -2948,6 +3122,7 @@ majVersion();
 appliquerRecurrentes();
 render();
 if (migrationAuto()) { /* l'intégration du Cockpit passe avant le reste */ }
+else if (nouveautesAuto()) { /* nouveautés après une mise à jour */ }
 else if (!salaireCfg && !localStorage.getItem(K.cfgAsk)) setTimeout(ouvrirCfg, 500);
 else bilanAuto();
 setTimeout(instantaneQuotidien, 800);
