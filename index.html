@@ -357,6 +357,53 @@ body.dark{--danger-soft:#6b3030}
 .snap{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border-light)}
 .snap:last-child{border-bottom:none}
 .snap button{border:none;background:var(--surface-muted);color:var(--text);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700}
+/* ---------- Stats véhicule & économies ---------- */
+.cmp.cliquable,#cmp-card{cursor:pointer;transition:transform .15s}
+.cmp.cliquable:active,#cmp-card:active{transform:scale(.985)}
+.lien-eco{color:var(--accent)!important;font-weight:800;margin-bottom:0}
+.legend small.pu{color:var(--text-muted);font-weight:600;font-size:11.5px}
+.rk{cursor:pointer;padding:8px 0;border-bottom:1px solid var(--border-light)}
+.rk:last-child{border-bottom:none}
+.rk-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.rk-nom{font-weight:700;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-tot{font-weight:800;font-size:15px;white-space:nowrap}.rk-tot small{font-size:11px;color:var(--text-muted);font-weight:600}
+.tag-ok{display:inline-block;margin-left:8px;font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-soft,rgba(30,138,74,.12));padding:2px 8px;border-radius:99px;vertical-align:1px}
+.rk-bg{height:8px;border-radius:99px;background:var(--surface-muted);overflow:hidden;margin:7px 0 5px}
+.rk-fg{height:100%;border-radius:99px}
+.rk-info{font-size:12.5px;color:var(--text-muted);font-weight:600}.rk-info span{margin-left:6px;opacity:.85}
+#eco{position:fixed;inset:0;z-index:140;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(30px + env(safe-area-inset-bottom));transform:translateX(100%);transition:transform .3s cubic-bezier(.3,.8,.3,1);visibility:hidden}
+#eco.on{transform:none;visibility:visible}
+.eco-head{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 0 10px}
+.eco-head h2{flex:1;margin:0;font-size:21px}
+.eco-head .icon-btn{font-size:24px;line-height:1}
+.eco-head .seg{width:auto;margin:0}.eco-head .seg button{padding:7px 12px}
+.eco-hero .eco-sous{opacity:.85;font-size:14px;font-weight:600;margin-top:2px}
+.eco-bars{display:flex;align-items:stretch;gap:4px;height:190px}
+.eco-col{flex:1;display:flex;flex-direction:column;align-items:center;border:none;background:none;padding:0;color:var(--text);min-width:0}
+.eco-col .eco-v{font-size:10px;font-weight:800;height:14px;white-space:nowrap}
+.eco-v.pos{color:var(--accent)}.eco-v.neg{color:var(--danger)}
+.eco-haut,.eco-bas{flex:1;width:70%;display:flex;flex-direction:column}
+.eco-haut{justify-content:flex-end;border-bottom:1.5px solid var(--border)}
+.eco-haut i,.eco-bas i{display:block;width:100%;min-height:2px}
+.eco-haut i.pos{background:var(--accent);border-radius:6px 6px 0 0}
+.eco-bas i.neg{background:var(--danger);border-radius:0 0 6px 6px}
+.eco-col small{font-size:10.5px;color:var(--text-muted);font-weight:700;margin-top:4px}
+.eco-col.sel small{color:var(--text)}
+.eco-pt{display:flex;gap:10px;padding:8px 0;font-size:14px;line-height:1.45;border-bottom:1px solid var(--border-light)}
+.eco-pt:last-child{border-bottom:none}
+.eco-table-w{overflow-x:auto}
+.eco-table{width:100%;border-collapse:collapse;font-size:13px}
+.eco-table th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);text-align:right;padding:6px 4px;font-weight:800}
+.eco-table th:first-child,.eco-table td:first-child{text-align:left}
+.eco-table td{text-align:right;padding:8px 4px;border-top:1px solid var(--border-light);white-space:nowrap}
+.eco-table tbody tr{cursor:pointer}
+.eco-table td.pos{color:var(--accent);font-weight:800}.eco-table td.neg{color:var(--danger);font-weight:800}
+.eco-table tfoot td{font-weight:800;border-top:2px solid var(--border)}
+.eco-table tr.vide-l td{color:var(--text-muted)}
+.eco-bars.sans-neg .eco-bas{flex:0 0 0}
+.eco-bars.sans-pos .eco-haut{flex:0 0 0}
+.eco-bars.sans-neg{height:160px}
+.eco-head .seg button{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -422,6 +469,12 @@ body.dark{--danger-soft:#6b3030}
   <!-- STATS -->
   <section class="tab" id="tab-stats">
     <div class="seg vue-seg" id="stats-vue" hidden><button data-v="tout" class="on">Tout</button><button data-v="voiture">🚗 Véhicule</button></div>
+    <div id="stats-v" hidden>
+      <div class="card cmp cliquable" id="cmp-stats" hidden></div>
+      <div class="card"><h2>Où va l’argent</h2><div id="sv-donut"></div></div>
+      <div class="card"><div class="card-head"><h2 id="sv-rate-t">Prix au kWh</h2><span class="hint" id="sv-rate-s" style="margin:0"></span></div><svg id="sv-line" viewBox="0 0 340 150" width="100%" role="img" aria-label="Évolution du prix par recharge"></svg></div>
+      <div class="card"><div class="card-head"><h2>Stations</h2><span class="hint" style="margin:0">barres : kWh · total à droite</span></div><div id="sv-rank"></div><p class="hint" id="sv-note"></p></div>
+    </div>
     <div class="card">
       <h2>Répartition</h2>
       <div id="donut-zone"></div>
@@ -780,6 +833,15 @@ body.dark{--danger-soft:#6b3030}
   <button class="primary" id="vi-go">Importer</button>
 </div>
 
+<!-- Page Économies : électrique vs essence -->
+<div id="eco" role="dialog" aria-modal="true" aria-labelledby="eco-t">
+  <div class="eco-head">
+    <button class="icon-btn" id="eco-x" aria-label="Retour">‹</button>
+    <h2 id="eco-t">Économies</h2>
+    <div class="seg" id="eco-portee"><button data-v="12" class="on">12 mois</button><button data-v="tout">Tout</button></div>
+  </div>
+  <div id="eco-corps"></div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1148,6 +1210,7 @@ function ligneHTML(d) {
 
 /* ---------- Rendu : Stats ---------- */
 function renderStats() {
+  renderStatsV();
   var duMois = duMoisStats, parCategorie = parCategorieStats, budgets = budgetsStats();
   var items = duMois(moisAffiche), total = somme(items), pc = parCategorie(items);
   var z = $('#donut-zone');
@@ -1994,7 +2057,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.2 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.3 · 04.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2130,7 +2193,7 @@ function renderCmp() {
   var gainAn = ice() ? cum.cout - cum.alt : cum.alt - cum.cout;
   el.innerHTML = htmlComparatif(m, nomMois(moisAffiche, true)) +
     '<p class="hint">Estimé sur ≈ ' + fmt0(m.km) + ' km · ' + (ice() ? 'électrique à ' + fmtU(vcfg.cons, 1) + ' kWh/100 et ' + fmtU(vcfg.elec, 2) + ' CHF/kWh' : 'essence à ' + fmtU(vcfg.lper, 1) + ' L/100 et ' + fmtU(vcfg.fuel, 2) + ' CHF/L') + '.' +
-    (Math.abs(gainAn) >= 1 ? ' Depuis janvier ' + an + ' : <b>' + (gainAn >= 0 ? fmt0(gainAn) + ' CHF ' + (ice() ? 'en faveur de l’électrique' : 'économisés') : fmt0(-gainAn) + ' CHF ' + (ice() ? 'en faveur de ta thermique' : 'de plus qu’en essence')) + '</b>.' : '') + '</p>';
+    (Math.abs(gainAn) >= 1 ? ' Depuis janvier ' + an + ' : <b>' + (gainAn >= 0 ? fmt0(gainAn) + ' CHF ' + (ice() ? 'en faveur de l’électrique' : 'économisés') : fmt0(-gainAn) + ' CHF ' + (ice() ? 'en faveur de ta thermique' : 'de plus qu’en essence')) + '</b>.' : '') + '</p><p class="hint lien-eco">Voir les économies mois par mois ›</p>';
   el.hidden = false;
 }
 
@@ -2640,7 +2703,7 @@ async function renderCopies() {
    - Accueil et Stats, vue voiture désactivée : mois précédent / suivant
    ===================================================================== */
 var glisse = null;
-function fenetreOuverte() { return !!document.querySelector('.sheet.on, .dlg.on, .wiz.on'); }
+function fenetreOuverte() { return !!document.querySelector('.sheet.on, .dlg.on, .wiz.on, #eco.on'); }
 function ongletActif() { var t = document.querySelector('.tab.active'); return t ? t.id.replace('tab-', '') : ''; }
 function animerGlisse(el, sens) {
   try { if (el && el.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) el.animate([{ transform: 'translateX(' + (sens * 28) + 'px)', opacity: 0.35 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.3,.8,.3,1)' }); } catch (e) {}
@@ -2682,6 +2745,147 @@ document.addEventListener('touchend', function (e) {
   if (g.enTete || !voitOn()) changerMois(sens); else changerVue(sens);
 }, { passive: true });
 document.addEventListener('touchcancel', function () { glisse = null; }, { passive: true });
+
+/* =====================================================================
+   STATS › VÉHICULE (vue reprise du Cockpit) + PAGE ÉCONOMIES
+   ===================================================================== */
+var COL_V = { top: '#3f9a6c', sc: '#3b63e0', div: '#d07c2c', oth: '#8b5cf6' };
+function estTesla(d) { return /supercharg|tesla/.test(norm(d.note)) || /tesla/i.test(d.source || ''); }
+function lieuPrincipal(liste) {
+  var c = {}, nm = {};
+  liste.filter(function (d) { return estRecharge(d) && !estTesla(d) && d.note; }).forEach(function (d) { var k = norm(d.note); c[k] = (c[k] || 0) + 1; nm[k] = nm[k] || d.note; });
+  var ks = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; });
+  return ks.length ? { cle: ks[0], nom: nm[ks[0]] } : null;
+}
+function recharges90j() { var lim = plusJours(aujourdhui(), -90); return depenses.filter(function (d) { return estRecharge(d) && d.date >= lim && d.date <= aujourdhui(); }); }
+function renderStatsV() {
+  var box = $('#stats-v');
+  if (!voitOn() || statsVue !== 'voiture') { box.hidden = true; return; }
+  box.hidden = false;
+  var items = voitDuMois(moisAffiche), m = metriquesV(items), u = U();
+  /* Comparatif cliquable */
+  var c = $('#cmp-stats');
+  if (vcfg.comparer && m.kwh > 0 && m.alt > 0) { c.hidden = false; c.innerHTML = htmlComparatif(m, nomMois(moisAffiche, true)) + '<p class="hint lien-eco">Voir les économies mois par mois ›</p>'; }
+  else c.hidden = true;
+  /* Où va l'argent */
+  var tp = lieuPrincipal(depenses), noms = { top: tp ? tp.nom : 'Domicile', sc: 'Supercharger', div: 'Divers', oth: 'Autres frais' };
+  var g = { top: 0, sc: 0, div: 0, oth: 0 }, rt = { top: [0, 0], sc: [0, 0], div: [0, 0], oth: [0, 0] };
+  items.forEach(function (d) {
+    var k = !estRecharge(d) ? 'oth' : estTesla(d) ? 'sc' : (tp && norm(d.note) === tp.cle) ? 'top' : 'div';
+    g[k] += d.montant; if (estRecharge(d) && d.kwh > 0) { rt[k][0] += d.montant; rt[k][1] += Number(d.kwh); }
+  });
+  var ks = ['top', 'sc', 'div', 'oth'].filter(function (k) { return g[k] > 0; }), tot = 0; ks.forEach(function (k) { tot += g[k]; });
+  if (!tot) $('#sv-donut').innerHTML = '<p class="vide">Aucun frais de véhicule ce mois-ci.</p>';
+  else {
+    var cumul = 0, segs = '';
+    ks.forEach(function (k) { var p = g[k] / tot * 100, l = ks.length > 1 ? Math.max(p - 0.8, 0.2) : 100; segs += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + COL_V[k] + '" stroke-width="5.5" stroke-dasharray="' + l.toFixed(2) + ' ' + (100 - l).toFixed(2) + '" stroke-dashoffset="' + (25 - cumul).toFixed(2) + '"/>'; cumul += p; });
+    $('#sv-donut').innerHTML = '<div class="donut-wrap"><div class="donut"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--surface-muted)" stroke-width="5.5"/>' + segs + '</svg><div class="donut-center nums">' + fmt0(tot) + '<small>CHF</small></div></div>' +
+      '<div class="legend nums">' + ks.map(function (k) { return '<div><i style="background:' + COL_V[k] + '"></i><span>' + esc(noms[k]) + (rt[k][1] ? ' <small class="pu">' + fmtU(rt[k][0] / rt[k][1], 3) + '</small>' : '') + '</span><b>' + Math.round(g[k] / tot * 100) + '%</b></div>'; }).join('') + '</div></div>';
+  }
+  /* Prix au kWh */
+  var pts = items.filter(function (d) { return estRecharge(d) && d.kwh > 0 && d.montant > 0; }), sous = '';
+  if (pts.length < 2) { pts = recharges90j().filter(function (d) { return d.kwh > 0 && d.montant > 0; }); sous = ' · 90 jours'; }
+  pts = pts.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).map(function (d) { return { d: d.date, v: d.montant / d.kwh }; });
+  $('#sv-rate-t').textContent = 'Prix au ' + u;
+  var moy = 0; pts.forEach(function (p) { moy += p.v; }); moy = pts.length ? metriquesV(items).prix || moy / pts.length : 0;
+  $('#sv-rate-s').textContent = pts.length ? 'moyenne ' + fmtU(moy, 3) + sous : '';
+  $('#sv-line').innerHTML = courbePrix(pts);
+  /* Stations */
+  var st = {};
+  items.filter(function (d) { return estRecharge(d) && d.kwh > 0 && d.montant > 0; }).forEach(function (d) { var k = (d.note || 'Divers').trim(); st[k] = st[k] || { k: k, n: 0, kwh: 0, c: 0, d: d }; st[k].n++; st[k].kwh += Number(d.kwh); st[k].c += d.montant; });
+  var rows = Object.keys(st).map(function (k) { var x = st[k]; x.rate = x.c / x.kwh; return x; });
+  var moinsCher = rows.length > 1 ? rows.reduce(function (a, b) { return b.rate < a.rate ? b : a; }) : null;
+  rows.sort(function (a, b) { return b.kwh - a.kwh; }); rows = rows.slice(0, 7);
+  if (!rows.length) { $('#sv-rank').innerHTML = '<p class="vide">Ajoute des ' + (ice() ? 'pleins' : 'recharges') + ' avec ' + u + ' et montant pour comparer tes stations.</p>'; $('#sv-note').innerHTML = ''; }
+  else {
+    var mx = Math.max.apply(null, rows.map(function (r) { return r.kwh; }));
+    $('#sv-rank').innerHTML = rows.map(function (r) {
+      var col = estTesla(r.d) ? COL_V.sc : (tp && norm(r.k) === tp.cle) ? '#c9a640' : COL_V.div;
+      return '<div class="rk" data-station="' + esc(r.k) + '"><div class="rk-top"><span class="rk-nom">' + esc(r.k) + (moinsCher && r.k === moinsCher.k ? '<span class="tag-ok">Le moins cher</span>' : '') + '</span><span class="nums rk-tot">' + fmt(r.c) + ' <small>CHF</small></span></div>' +
+        '<div class="rk-bg"><div class="rk-fg" style="width:' + Math.max(4, r.kwh / mx * 100) + '%;background:' + col + '"></div></div>' +
+        '<div class="rk-info">' + r.n + ' ' + (ice() ? 'plein' : 'recharge') + (r.n > 1 ? 's' : '') + ' · ' + fmtU(r.kwh, 1) + ' ' + u + ' <span>' + fmtU(r.rate, 3) + ' CHF/' + u + '</span></div></div>';
+    }).join('');
+    var all = items.filter(function (d) { return estRecharge(d) && d.kwh > 0 && d.montant > 0; }), sk = 0, sc = 0; all.forEach(function (d) { sk += Number(d.kwh); sc += d.montant; });
+    var t = '', h = all.filter(function (d) { return tp && norm(d.note) === tp.cle; }), s2 = all.filter(estTesla);
+    if (!ice() && h.length && s2.length) { var rh = somme(h) / h.reduce(function (a, d) { return a + Number(d.kwh); }, 0), rs = somme(s2) / s2.reduce(function (a, d) { return a + Number(d.kwh); }, 0); if (rs > rh) t += 'Recharger à « ' + tp.nom + ' » coûte ' + Math.round((1 - rh / rs) * 100) + ' % de moins qu’au Supercharger. '; }
+    if (moinsCher && sc - sk * moinsCher.rate > 1) t += 'Au tarif de « ' + moinsCher.k + ' », ces ' + u + ' auraient coûté ' + fmt(sc - sk * moinsCher.rate) + ' CHF de moins.';
+    $('#sv-note').innerHTML = t ? '<b>' + esc(t) + '</b>' : '';
+  }
+}
+function courbePrix(pts) {
+  if (pts.length < 2) return '<text x="170" y="75" text-anchor="middle" font-size="12" fill="var(--text-muted)">Au moins deux recharges sont nécessaires.</text>';
+  var W = 340, H = 150, pl = 34, pr = 12, p0 = 18, pb = 22, vs = pts.map(function (p) { return p.v; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), mg = (hi - lo) * 0.2 || 0.05, a = Math.max(0, lo - mg), b = hi + mg;
+  function X(i) { return pl + (W - pl - pr) * i / (pts.length - 1); } function Y(v) { return p0 + (H - p0 - pb) * (1 - (v - a) / (b - a)); }
+  var s = '<defs><linearGradient id="gr-prix" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e23b3b" stop-opacity=".28"/><stop offset="1" stop-color="#e23b3b" stop-opacity="0"/></linearGradient></defs>';
+  for (var i = 0; i <= 2; i++) { var v = a + (b - a) * i / 2, y = Y(v); s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="var(--border-light)"/><text x="' + (pl - 5) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="var(--text-muted)">' + v.toFixed(2) + '</text>'; }
+  var path = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join('');
+  s += '<path d="' + path + 'L' + X(pts.length - 1) + ' ' + (H - pb) + 'L' + X(0) + ' ' + (H - pb) + 'Z" fill="url(#gr-prix)"/><path d="' + path + '" fill="none" stroke="#e23b3b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  var iLo = vs.indexOf(lo), iHi = vs.indexOf(hi), last = pts.length - 1;
+  [[iLo, 'var(--accent)', 15], [iHi, 'var(--danger)', -8]].forEach(function (x) { s += '<circle cx="' + X(x[0]) + '" cy="' + Y(pts[x[0]].v) + '" r="3.5" fill="' + x[1] + '"/><text x="' + Math.min(Math.max(X(x[0]), 30), W - 22) + '" y="' + (Y(pts[x[0]].v) + x[2]) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + x[1] + '">' + pts[x[0]].v.toFixed(3) + '</text>'; });
+  s += '<circle cx="' + X(last) + '" cy="' + Y(pts[last].v) + '" r="6" fill="#e23b3b" opacity=".25"/><circle cx="' + X(last) + '" cy="' + Y(pts[last].v) + '" r="3.2" fill="#e23b3b"/>';
+  s += '<text x="' + pl + '" y="' + (H - 5) + '" font-size="10" fill="var(--text-muted)">' + esc(dateCourte(pts[0].d)) + '</text><text x="' + (W - pr) + '" y="' + (H - 5) + '" text-anchor="end" font-size="10" fill="var(--text-muted)">' + esc(dateCourte(pts[last].d)) + '</text>';
+  return s;
+}
+
+/* ---------- Page Économies : électrique vs essence, mois par mois ---------- */
+var ecoPortee = '12';
+function moisEco() {
+  var r = depenses.filter(estRecharge); if (!r.length) return [];
+  var premier = r.reduce(function (a, d) { return d.date < a ? d.date : a; }, r[0].date), m0 = moisDe(premier), out = [], m = moisCourant, g = 0;
+  while (m >= m0 && g++ < 240) { out.unshift(m); m = decalerMois(m, -1); }
+  return out;
+}
+function ouvrirEco() {
+  renderEco(); $('#eco').classList.add('on'); $('#eco').scrollTop = 0;
+  try { history.pushState({ eco: 1 }, ''); } catch (e) {}
+}
+function fermerEco(viaHisto) { if (!$('#eco').classList.contains('on')) return; $('#eco').classList.remove('on'); if (!viaHisto) { try { if (history.state && history.state.eco) history.back(); } catch (e) {} } }
+window.addEventListener('popstate', function () { fermerEco(true); });
+function renderEco() {
+  var tous = moisEco(), liste = ecoPortee === '12' ? tous.slice(-12) : tous, u = U();
+  var data = liste.map(function (mm) { var x = metriquesV(voitDuMois(mm)); x.m = mm; x.gain = x.alt - x.cout; return x; });
+  /* gain = ce que l'autre énergie aurait coûté de plus (négatif = elle aurait été moins chère) */
+  var actifs = data.filter(function (x) { return x.kwh > 0; }), cumul = 0, cAn = 0, an = moisCourant.slice(0, 4);
+  actifs.forEach(function (x) { cumul += x.gain; });
+  tous.forEach(function (mm) { if (mm.slice(0, 4) === an) { var x = metriquesV(voitDuMois(mm)); cAn += x.alt - x.cout; } });
+  var meilleur = actifs.length ? actifs.reduce(function (a, b) { return b.gain > a.gain ? b : a; }) : null, pire = actifs.length ? actifs.reduce(function (a, b) { return b.gain < a.gain ? b : a; }) : null;
+  var sk = 0, sc = 0, skm = 0; actifs.forEach(function (x) { sk += x.kwh; sc += x.cout; skm += x.km; });
+  var prixMoy = sk > 0 ? sc / sk : 0;
+  var seuil = ice() ? (vcfg.cons * vcfg.elec) / (vcfg.lper || 1) : (vcfg.lper * vcfg.fuel) / (vcfg.cons || 1);
+  var nomAlt = ice() ? 'électrique' : 'essence';
+  $$('#eco-portee button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === ecoPortee); });
+  var h = '';
+  h += '<div class="hero eco-hero"><small>' + (ecoPortee === '12' ? '12 derniers mois' : 'Depuis le début') + ' · ' + esc(vcfg.modele || '') + '</small>' +
+    '<div class="hero-total nums">' + (cumul >= 0 ? '+' : '−') + fmt(Math.abs(cumul)) + '<span>CHF</span></div>' +
+    '<div class="eco-sous">' + (cumul >= 0 ? (ice() ? 'en faveur de ta thermique' : 'économisés face à l’essence') : (ice() ? 'de plus qu’une électrique' : 'de plus qu’avec l’essence')) + '</div>' +
+    '<div class="hero-stats"><div><small>Depuis janvier</small><b class="nums">' + (cAn >= 0 ? '+' : '−') + fmt0(Math.abs(cAn)) + '</b></div><div><small>≈ km parcourus</small><b class="nums">' + fmt0(skm) + '</b></div><div><small>Prix moyen</small><b class="nums">' + fmtU(prixMoy, 3) + '</b></div></div></div>';
+  /* Barres gain / perte */
+  var mx = Math.max.apply(null, data.map(function (x) { return Math.abs(x.gain); }).concat([1]));
+  var aNeg = data.some(function (x) { return x.kwh > 0 && x.gain < 0; }), aPos = data.some(function (x) { return x.kwh > 0 && x.gain >= 0; });
+  h += '<div class="card"><h2>Gain ou perte par mois</h2><div class="eco-bars' + (aNeg ? '' : ' sans-neg') + (aPos ? '' : ' sans-pos') + '">' + data.map(function (x) {
+    var p = Math.abs(x.gain) / mx * 100, pos = x.gain >= 0;
+    return '<button class="eco-col' + (x.m === moisAffiche ? ' sel' : '') + '" data-eco-m="' + x.m + '"><span class="eco-v nums ' + (pos ? 'pos' : 'neg') + '">' + (x.kwh > 0 ? (pos ? '+' : '−') + fmt0(Math.abs(x.gain)) : '') + '</span><div class="eco-haut">' + (pos ? '<i class="pos" style="height:' + p.toFixed(1) + '%"></i>' : '') + '</div><div class="eco-bas">' + (!pos ? '<i class="neg" style="height:' + p.toFixed(1) + '%"></i>' : '') + '</div><small>' + esc(nomMois(x.m, true)) + '</small></button>';
+  }).join('') + '</div><p class="hint">Vert : tu as gagné par rapport à l’' + nomAlt + '. Rouge : l’' + nomAlt + ' aurait été moins chère. Touche un mois pour l’ouvrir.</p></div>';
+  /* Points clés */
+  var pts = [];
+  if (meilleur && meilleur.gain > 0) pts.push(['🏆', 'Meilleur mois : <b>' + esc(nomMois(meilleur.m)) + '</b>, ' + fmt(meilleur.gain) + ' CHF gagnés.']);
+  if (pire && pire !== meilleur) pts.push([pire.gain < 0 ? '⚠️' : '📉', 'Mois le moins favorable : <b>' + esc(nomMois(pire.m)) + '</b>, ' + (pire.gain < 0 ? fmt(-pire.gain) + ' CHF perdus.' : 'seulement ' + fmt(pire.gain) + ' CHF gagnés.')]);
+  if (seuil > 0) pts.push(['⚖️', 'Seuil de rentabilité : tant que ' + (ice() ? 'ton carburant coûte' : 'ton kWh coûte') + ' moins de <b>' + fmtU(seuil, 3) + ' CHF/' + u + '</b>, tu gagnes face à l’' + nomAlt + '. Ta moyenne : <b>' + fmtU(prixMoy, 3) + '</b>' + (prixMoy > 0 && prixMoy < seuil ? ' (' + Math.round((1 - prixMoy / seuil) * 100) + ' % sous le seuil 👌).' : prixMoy > seuil ? ' (au-dessus du seuil).' : '.')]);
+  if (actifs.length >= 2) { var nbG = actifs.filter(function (x) { return x.gain >= 0; }).length; pts.push(['📅', nbG + ' mois gagnant' + (nbG > 1 ? 's' : '') + ' sur ' + actifs.length + '.']); }
+  h += '<div class="card"><h2>À retenir</h2>' + (pts.length ? pts.map(function (p) { return '<div class="eco-pt"><span>' + p[0] + '</span><div>' + p[1] + '</div></div>'; }).join('') : '<p class="vide">Pas encore assez de recharges.</p>') + '</div>';
+  /* Tableau */
+  h += '<div class="card"><h2>Mois par mois</h2><div class="eco-table-w"><table class="eco-table nums"><thead><tr><th>Mois</th><th>' + u + '</th><th>km</th><th>' + (ice() ? 'Thermique' : 'Électrique') + '</th><th>' + (ice() ? 'Électrique' : 'Essence') + '</th><th>Gain</th></tr></thead><tbody>' +
+    data.slice().reverse().map(function (x) { return x.kwh > 0 ? '<tr data-eco-m="' + x.m + '"><td>' + esc(nomMois(x.m, true)) + ' ' + x.m.slice(2, 4) + '</td><td>' + fmt0(x.kwh) + '</td><td>' + fmt0(x.km) + '</td><td>' + fmt0(x.cout) + '</td><td>' + fmt0(x.alt) + '</td><td class="' + (x.gain >= 0 ? 'pos' : 'neg') + '">' + (x.gain >= 0 ? '+' : '−') + fmt0(Math.abs(x.gain)) + '</td></tr>' : '<tr class="vide-l"><td>' + esc(nomMois(x.m, true)) + ' ' + x.m.slice(2, 4) + '</td><td colspan="5">—</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td>Total</td><td>' + fmt0(sk) + '</td><td>' + fmt0(skm) + '</td><td>' + fmt0(sc) + '</td><td>' + fmt0(sc + cumul) + '</td><td class="' + (cumul >= 0 ? 'pos' : 'neg') + '">' + (cumul >= 0 ? '+' : '−') + fmt0(Math.abs(cumul)) + '</td></tr></tfoot></table></div></div>';
+  h += '<div class="card"><h2>Hypothèses</h2><p class="hint" style="margin-top:0">' + esc(vcfg.modele || 'Ta voiture') + ' : ' + fmtU(ice() ? vcfg.lper : vcfg.cons, 1) + ' ' + u + '/100 km. Comparée à ' + (ice() ? 'une électrique à ' + fmtU(vcfg.cons, 1) + ' kWh/100 et ' + fmtU(vcfg.elec, 2) + ' CHF/kWh' : 'une voiture à essence à ' + fmtU(vcfg.lper, 1) + ' L/100 et ' + fmtU(vcfg.fuel, 2) + ' CHF/L') + '. Seules les ' + (ice() ? 'dépenses de carburant' : 'recharges') + ' sont comparées (pas l’assurance ni l’entretien).</p><button class="btn" id="eco-reg">⚙️ Modifier dans Réglages › Véhicule</button></div>';
+  $('#eco-corps').innerHTML = h;
+  $$('#eco-corps [data-eco-m]').forEach(function (b) { b.onclick = function () { moisAffiche = b.dataset.ecoM; fermerEco(); render(); }; });
+  $('#eco-reg').onclick = function () { fermerEco(); allerOnglet('reglages'); allerSous('vehicule'); };
+}
+$('#eco-x').onclick = function () { fermerEco(); };
+$$('#eco-portee button').forEach(function (b) { b.onclick = function () { ecoPortee = b.dataset.v; renderEco(); }; });
+$('#cmp-card').addEventListener('click', ouvrirEco);
+$('#cmp-stats').addEventListener('click', ouvrirEco);
 
 /* ---------- Import : sauvegardes Pilote 1, Cockpit et Pilote 2 ---------- */
 function jsonOu(t, def) { try { var v = typeof t === 'string' ? JSON.parse(t) : t; return v == null ? def : v; } catch (e) { return def; } }

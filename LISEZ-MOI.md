@@ -1,4 +1,4 @@
-# Pilote 2.2 : Mes dépenses + voiture
+# Pilote 2.3 : Mes dépenses + voiture
 
 Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voiture**.
 
@@ -10,6 +10,8 @@ Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voitu
 - Données : export JSON complet (dépenses + véhicule + copie brute de l'ancien Cockpit), copies automatiques sur le téléphone avec retour en arrière.
 - Vue voiture désactivée : les frais du véhicule s'affichent dans Transport (sans être modifiés), et reviennent dans Véhicule à la réactivation.
 - Glisser : sur le mois en haut = mois précédent/suivant (partout). Accueil et Stats : Tout ⇄ Véhicule si la vue voiture est active, sinon changement de mois.
+- Stats › Véhicule : comparatif cliquable, « Où va l'argent » par station, prix au kWh, classement des stations.
+- Page Économies (appui sur le comparatif) : gain ou perte mois par mois face à l'essence, cumul, seuil de rentabilité, tableau détaillé.
 - OCR supprimé.
 
 ## Données de l'ancien Cockpit
