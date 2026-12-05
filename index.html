@@ -2219,7 +2219,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.16 · 04.12.2026';
+var APP_VERSION = 'Pilote 2.17 · 05.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -3294,8 +3294,11 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.16', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.17', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
+  { v: '2.17', d: '5 déc. 2026', t: [
+    ['Toujours le mois actuel', 'Changer de page en bas ramène au mois en cours.'],
+    ['Retour à l’accueil', 'Quand tu reviens dans l’appli après plus de 30 secondes, elle s’ouvre sur l’Accueil, vue Tout, mois en cours.']] },
   { v: '2.16', d: '4 déc. 2026', t: [
     ['Nouvel ajout', 'Le ＋ ouvre la saisie rapide (texte ou dictée), avec tes stations si la voiture est active, et « Ajout manuel » en bas pour tous les champs. La carte « Ajout express » quitte l’accueil.'],
     ['Plus rien de caché', 'Les formulaires remontent au-dessus du clavier du téléphone et du pavé numérique : chaque champ reste visible.']] },
@@ -3746,6 +3749,34 @@ if (window.visualViewport) { visualViewport.addEventListener('resize', majClavie
 /* ---------- Pavé maison : la feuille se pose au-dessus de lui ---------- */
 function majHauteurPave() { var p = $('#pave'); document.documentElement.style.setProperty('--pave-h', (p ? p.offsetHeight : 0) + 'px'); }
 window.addEventListener('resize', majHauteurPave); majHauteurPave();
+
+/* =====================================================================
+   TOUJOURS LE MOIS ACTUEL
+   - en changeant d'onglet (en bas), on revient au mois en cours
+   - en revenant dans l'appli après plus de 30 s : Accueil, vue Tout, mois en cours
+   ===================================================================== */
+var _aob2 = allerOngletBase;
+allerOngletBase = function (n) {
+  if (n !== ongletActif()) { majMoisCourant(); if (moisAffiche !== moisCourant) { moisAffiche = moisCourant; render(); } }
+  _aob2(n);
+};
+var cacheDepuis = 0;
+function retourAccueil() {
+  if (coach && coach.actif) return;
+  try { if (sheet.classList.contains('on')) fermerSheet(); } catch (e) {}
+  try { fermerRapide(); } catch (e) {}
+  try { cacherPave(); } catch (e) {}
+  try { sortirEdition(); } catch (e) {}
+  try { if ($('#eco').classList.contains('on')) fermerEco(true); } catch (e) {}
+  majMoisCourant(); moisAffiche = moisCourant; vueHome = 'tout'; statsVue = 'tout';
+  _aob2('home'); render(); window.scrollTo({ top: 0 });
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { cacheDepuis = Date.now(); return; }
+  if (cacheDepuis && Date.now() - cacheDepuis >= 30000) retourAccueil();
+  cacheDepuis = 0;
+});
+window.addEventListener('pageshow', function (e) { if (e.persisted) retourAccueil(); });
 
 /* ---------- Démarrage ---------- */
 reprendreReglagesCockpit();
