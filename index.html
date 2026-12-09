@@ -523,9 +523,12 @@ body.en-edition .tabbar{opacity:.35;pointer-events:none}
 body>main.wrap,body>.wrap:not(.top .wrap){position:relative;z-index:1}
 .meteo-chip{display:block;margin:4px auto 0;border:none;background:none;color:var(--text-muted);font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%}
 .meteo-chip b{color:var(--text)}
-html[data-meteo] .card,html[data-meteo] .kpi,html[data-meteo] .banner{background:color-mix(in srgb,var(--surface) 84%,transparent)}
-html[data-meteo] body.dark .card,html[data-meteo] body.dark .kpi,html[data-meteo] body.dark .banner{background:color-mix(in srgb,var(--surface) 74%,transparent)}
-html[data-meteo] .hero{background-color:color-mix(in srgb,var(--accent) 88%,transparent)}
+/* Intensité normale : tous les affichages laissent voir le ciel ; intensité réduite : fonds opaques */
+html[data-meteo][data-meteo-doux="0"] .card,html[data-meteo][data-meteo-doux="0"] .kpi,html[data-meteo][data-meteo-doux="0"] .banner{background:color-mix(in srgb,var(--surface) 82%,transparent)}
+html[data-meteo][data-meteo-doux="0"] body.dark .card,html[data-meteo][data-meteo-doux="0"] body.dark .kpi,html[data-meteo][data-meteo-doux="0"] body.dark .banner{background:color-mix(in srgb,var(--surface) 72%,transparent)}
+html[data-meteo][data-meteo-doux="0"] .hero{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 84%,transparent),color-mix(in srgb,var(--accent2) 84%,transparent))}
+html[data-meteo][data-meteo-doux="0"] .seg,html[data-meteo][data-meteo-doux="0"] .subtabs{background:color-mix(in srgb,var(--surface-muted) 72%,transparent)}
+html[data-meteo][data-meteo-doux="0"] .tabbar{background:color-mix(in srgb,var(--surface) 80%,transparent)}
 </style>
 </head>
 <body>
@@ -696,7 +699,7 @@ html[data-meteo] .hero{background-color:color-mix(in srgb,var(--accent) 88%,tran
     </div>
     <div class="card">
       <h2>Importer des recharges</h2>
-      <button class="btn" id="v-imp">⬆ Fichier CSV ou Excel (Tesla, e-mobile…)</button>
+      <button class="btn" id="v-imp">⬆ Fichier CSV ou tableur (.xlsx)</button>
       <input type="file" id="v-imp-file" accept=".csv,.txt,.xlsx,.xls,.ods,text/csv" style="display:none">
       <p class="hint">Les colonnes sont reconnues automatiquement et les doublons ignorés.</p>
     </div>
@@ -733,7 +736,7 @@ html[data-meteo] .hero{background-color:color-mix(in srgb,var(--accent) 88%,tran
         <label>Lieu</label>
         <div class="seg" id="mt-mode"><button data-v="auto">📍 Ma position</button><button data-v="ville">🏙️ Une ville</button></div>
         <div id="mt-ville-w" hidden><label for="mt-ville">Ville</label><input type="text" id="mt-ville" placeholder="ex. Neuchâtel" autocomplete="off" enterkeyhint="done"></div>
-        <div class="toggle-row" style="margin-top:8px"><b>Intensité réduite</b><label class="sw"><input type="checkbox" id="mt-doux"><span></span></label></div>
+        <div class="toggle-row" style="margin-top:8px"><div><b>Intensité réduite</b><div class="hint" style="margin:2px 0 0">Moins d’effets, et les cartes redeviennent opaques.</div></div><label class="sw"><input type="checkbox" id="mt-doux"><span></span></label></div>
         <p class="hint" id="mt-statut"></p>
         <button class="btn" id="mt-maj">🔄 Actualiser la météo</button>
       </div>
@@ -774,7 +777,7 @@ html[data-meteo] .hero{background-color:color-mix(in srgb,var(--accent) 88%,tran
     <div class="card">
       <h2>Données</h2>
       <button class="btn accent" id="b-json">⬇ Exporter (JSON, complet : dépenses + véhicule)</button>
-      <button class="btn" id="b-csv">⬇ Exporter (CSV pour Excel)</button>
+      <button class="btn" id="b-csv">⬇ Exporter (CSV pour tableur)</button>
       <button class="btn" id="b-share">📤 Partager la sauvegarde…</button>
       <button class="btn" id="b-import">⬆ Importer JSON ou CSV</button>
       <input type="file" id="import-input" accept=".json,.csv,application/json,text/csv" style="display:none">
@@ -951,8 +954,6 @@ html[data-meteo] .hero{background-color:color-mix(in srgb,var(--accent) 88%,tran
     <h2 id="vimp-t">⬆ Importer des recharges</h2>
     <button class="icon-btn" id="vimp-x" aria-label="Fermer" style="width:38px;height:38px;font-size:15px">✕</button>
   </div>
-  <label>Fournisseur</label>
-  <div class="seg" id="vi-prov"><button data-v="Tesla" class="on">Tesla</button><button data-v="e-mobile">e-mobile</button><button data-v="Autre">Autre</button></div>
   <div id="vi-feuille-w" hidden><label for="vi-feuille">Feuille</label><select id="vi-feuille"></select></div>
   <div class="duo2">
     <div><label for="vi-date">Date (colonne)</label><select id="vi-date"></select></div>
@@ -2242,7 +2243,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.18 · 09.12.2026';
+var APP_VERSION = 'Pilote 2.19 · 09.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2693,7 +2694,7 @@ function fusionnerCockpitBrut(liste) {
   return n;
 }
 
-/* ---------- Import CSV / Excel (Tesla, e-mobile…) ---------- */
+/* ---------- Import CSV / tableur ---------- */
 function parseNum(v) {
   if (v === null || v === undefined || v === '') return 0;
   if (typeof v === 'number') return isFinite(v) ? Math.abs(v) : 0;
@@ -2743,12 +2744,12 @@ function empreinteV(o) {
   var k = Number(o.kwh) || 0, amt = (Math.round((Number(o.montant) || 0) * 20) / 20).toFixed(2);
   return String(o.date).slice(0, 10) + '|' + amt + '|' + (k > 0 ? 'K' + (Math.round(k * 10) / 10).toFixed(1) : 'L' + norm(o.note).replace(/[^a-z0-9]/g, '').slice(0, 20));
 }
-var imp = { prov: 'Tesla', headers: [], rows: [], prep: [], wb: null };
+var imp = { prov: 'Import', headers: [], rows: [], prep: [], wb: null };
 function chargerXlsx() {
   return new Promise(function (ok, ko) {
     if (window.XLSX) return ok(window.XLSX);
     var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-    s.onload = function () { ok(window.XLSX); }; s.onerror = function () { ko(new Error('Lecteur Excel indisponible (connexion requise).')); }; document.head.appendChild(s);
+    s.onload = function () { ok(window.XLSX); }; s.onerror = function () { ko(new Error('Lecteur de tableur indisponible (connexion requise).')); }; document.head.appendChild(s);
   });
 }
 function remplirSel(id, headers, sel, aucune) { $(id).innerHTML = (aucune ? '<option value="">— Aucune —</option>' : '') + headers.map(function (h) { return '<option value="' + esc(h) + '"' + (h === sel ? ' selected' : '') + '>' + esc(h) + '</option>'; }).join(''); }
@@ -2768,12 +2769,12 @@ function apercuImport() {
   var pris = {}; depenses.filter(estV).forEach(function (d) { pris[empreinteV(d)] = 1; });
   var ok = 0, dup = 0, sk = 0, sc = 0;
   imp.prep = imp.rows.map(function (r) {
-    var kwh = ck ? parseNum(r[ck]) : 0, amt = ca ? parseNum(r[ca]) : 0, loc = (cl ? String(r[cl] || '').trim() : '') || (ice() ? 'Plein ' : 'Recharge ') + imp.prov;
+    var kwh = ck ? parseNum(r[ck]) : 0, amt = ca ? parseNum(r[ca]) : 0, loc = (cl ? String(r[cl] || '').trim() : '') || (ice() ? 'Plein importé' : 'Recharge importée');
     var o = { date: parseDateV(r[cd]), montant: Math.round(amt * 100) / 100, kwh: Math.round(kwh * 100) / 100, note: loc }, fp = empreinteV(o), st = 'new';
     if ((!amt && !kwh) || !o.date) st = 'vide'; else if (pris[fp]) { st = 'dup'; dup++; } else { pris[fp] = 1; ok++; sk += kwh; sc += amt; }
     o.st = st; return o;
   });
-  $('#vi-sum').innerHTML = '<b>' + esc(imp.prov) + '</b> · ' + ok + ' nouvelle(s) · ' + dup + ' doublon(s) ignoré(s)' + (sk > 0 ? ' · moyenne ' + fmtU(sc / sk, 3) + ' CHF/' + U() : '');
+  $('#vi-sum').innerHTML = ok + ' nouvelle(s) · ' + dup + ' doublon(s) ignoré(s)' + (sk > 0 ? ' · moyenne ' + fmtU(sc / sk, 3) + ' CHF/' + U() : '');
   $('#vi-tb').innerHTML = imp.prep.slice(0, 60).map(function (x) { return '<tr><td class="' + x.st + '">' + (x.st === 'new' ? 'OK' : x.st === 'dup' ? 'Doublon' : 'Vide') + '</td><td>' + esc(x.date) + '</td><td>' + esc(x.note) + '</td><td>' + (x.kwh || '—') + '</td><td>' + fmt(x.montant) + '</td></tr>'; }).join('');
   var b = $('#vi-go'); b.disabled = !ok; b.textContent = ok ? 'Importer ' + ok + ' ' + (ice() ? 'plein' : 'recharge') + (ok > 1 ? 's' : '') : 'Rien à importer';
 }
@@ -2790,7 +2791,7 @@ $('#v-imp-file').addEventListener('change', function () {
           var noms = imp.wb.SheetNames || []; if (!noms.length) return toast('Classeur vide');
           $('#vi-feuille-w').hidden = noms.length < 2; $('#vi-feuille').innerHTML = noms.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
           chargerFeuille(noms[0]);
-        } catch (err) { toast('Lecture Excel impossible'); }
+        } catch (err) { toast('Lecture du tableur impossible'); }
       };
       rd.readAsArrayBuffer(f);
     }).catch(function (err) { toast(err.message); });
@@ -2804,11 +2805,10 @@ $('#v-imp-file').addEventListener('change', function () {
 function chargerFeuille(n) { var rows = window.XLSX.utils.sheet_to_json(imp.wb.Sheets[n], { defval: '' }); if (!rows.length) return toast('Feuille vide'); preparerImport(Object.keys(rows[0]), rows); }
 $('#vi-feuille').onchange = function () { chargerFeuille(this.value); };
 ['#vi-date', '#vi-amt', '#vi-kwh', '#vi-loc'].forEach(function (s) { $(s).onchange = apercuImport; });
-$$('#vi-prov button').forEach(function (b) { b.onclick = function () { imp.prov = b.dataset.v; $$('#vi-prov button').forEach(function (x) { x.classList.toggle('on', x === b); }); apercuImport(); }; });
 $('#vimp-x').onclick = fermerImport; $('#vimp-backdrop').onclick = fermerImport;
 $('#vi-go').onclick = async function () {
   var add = imp.prep.filter(function (x) { return x.st === 'new'; }); if (!add.length) return;
-  await instantane('Avant import ' + imp.prov);
+  await instantane('Avant import de recharges');
   add.forEach(function (x) { depenses.push({ id: genererId(), montant: x.montant, date: x.date, categorie: 'Véhicule', vtype: 'Recharge', kwh: x.kwh, note: x.note, source: imp.prov }); });
   reconstruireApprentissage(); sauver(); fermerImport(); render();
   toast('✓ ' + add.length + ' ' + (ice() ? 'plein' : 'recharge') + (add.length > 1 ? 's' : '') + ' importée' + (add.length > 1 ? 's' : ''));
@@ -2974,7 +2974,7 @@ $$('.tabbar .t').forEach(function (b) { b.onclick = function () { allerOnglet(b.
    - milieu : Tout ⇄ Véhicule (Accueil, Stats ; mois si la vue voiture est éteinte),
               Mois / Année / Tout (Historique), sous-onglets (Réglages)
    - quart du bas : Accueil ⇄ Stats ⇄ Historique ⇄ Réglages
-   Les gestes ne partent pas à moins de 24 px des bords (le « retour » d'Android y vit). */
+   Les gestes ne partent pas à moins de 24 px des bords (le « retour » du téléphone y vit). */
 var NOMS_ONGLETS = { home: 'Accueil', stats: 'Stats', histo: 'Historique', reglages: 'Réglages' };
 var PORTEES = ['mois', 'annee', 'tout'], NOMS_PORTEES = { mois: 'Mois', annee: 'Année', tout: 'Tout' };
 function ordreSous() { return $$('#subtabs button').map(function (b) { return b.dataset.sub; }); }
@@ -3102,7 +3102,7 @@ function renderStatsV() {
   if (vcfg.comparer && m.kwh > 0 && m.alt > 0) { c.hidden = false; c.innerHTML = htmlComparatif(m, nomMois(moisAffiche, true)) + '<p class="hint lien-eco">Voir les économies mois par mois ›</p>'; }
   else c.hidden = true;
   /* Où va l'argent */
-  var tp = lieuPrincipal(depenses), noms = { top: tp ? tp.nom : 'Domicile', sc: 'Supercharger', div: 'Divers', oth: 'Autres frais' };
+  var tp = lieuPrincipal(depenses), noms = { top: tp ? tp.nom : 'Domicile', sc: 'Bornes rapides', div: 'Divers', oth: 'Autres frais' };
   var g = { top: 0, sc: 0, div: 0, oth: 0 }, rt = { top: [0, 0], sc: [0, 0], div: [0, 0], oth: [0, 0] };
   items.forEach(function (d) {
     var k = !estRecharge(d) ? 'oth' : estTesla(d) ? 'sc' : (tp && norm(d.note) === tp.cle) ? 'top' : 'div';
@@ -3141,7 +3141,7 @@ function renderStatsV() {
     }).join('');
     var all = items.filter(function (d) { return estRecharge(d) && d.kwh > 0 && d.montant > 0; }), sk = 0, sc = 0; all.forEach(function (d) { sk += Number(d.kwh); sc += d.montant; });
     var t = '', h = all.filter(function (d) { return tp && norm(d.note) === tp.cle; }), s2 = all.filter(estTesla);
-    if (!ice() && h.length && s2.length) { var rh = somme(h) / h.reduce(function (a, d) { return a + Number(d.kwh); }, 0), rs = somme(s2) / s2.reduce(function (a, d) { return a + Number(d.kwh); }, 0); if (rs > rh) t += 'Recharger à « ' + tp.nom + ' » coûte ' + Math.round((1 - rh / rs) * 100) + ' % de moins qu’au Supercharger. '; }
+    if (!ice() && h.length && s2.length) { var rh = somme(h) / h.reduce(function (a, d) { return a + Number(d.kwh); }, 0), rs = somme(s2) / s2.reduce(function (a, d) { return a + Number(d.kwh); }, 0); if (rs > rh) t += 'Recharger à « ' + tp.nom + ' » coûte ' + Math.round((1 - rh / rs) * 100) + ' % de moins qu’aux bornes rapides. '; }
     if (moinsCher && sc - sk * moinsCher.rate > 1) t += 'Au tarif de « ' + moinsCher.k + ' », ces ' + u + ' auraient coûté ' + fmt(sc - sk * moinsCher.rate) + ' CHF de moins.';
     $('#sv-note').innerHTML = t ? '<b>' + esc(t) + '</b>' : '';
   }
@@ -3317,9 +3317,10 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.18', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.19', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
-  { v: '2.18', d: '9 déc. 2026', t: [['Météo animée', 'Comme dans l’appli Tesla : le fond suit le temps qu’il fait là où tu es (neige, pluie, orage, nuages, brouillard, soleil, étoiles). La météo s’affiche sous le mois ; réglages dans Réglages › Apparence.']] },
+  { v: '2.19', d: '9 déc. 2026', t: [['Ciel visible partout', 'En intensité normale, toutes les cartes, barres et onglets sont légèrement transparents ; en intensité réduite, ils redeviennent opaques.']] },
+  { v: '2.18', d: '9 déc. 2026', t: [['Météo animée', 'Le fond suit le temps qu’il fait là où tu es (neige, pluie, orage, nuages, brouillard, soleil, étoiles). La météo s’affiche sous le mois ; réglages dans Réglages › Apparence.']] },
   { v: '2.17', d: '5 déc. 2026', t: [
     ['Toujours le mois actuel', 'Changer de page en bas ramène au mois en cours.'],
     ['Retour à l’accueil', 'Quand tu reviens dans l’appli après plus de 30 secondes, elle s’ouvre sur l’Accueil, vue Tout, mois en cours.']] },
@@ -3363,7 +3364,7 @@ var JOURNAL_ANCIENS = [
     { v: '14.2.0', d: '3 déc. 2026', t: [['Stats : recharges seulement', 'Les cartes du haut ne comptaient que les recharges, sauf avec « Répartir ».']] },
     { v: '14.1.0', d: '3 déc. 2026', t: [['Mise à jour avec sauvegarde', 'Bandeau proposant de sauvegarder avant de mettre à jour.'], ['Nouvelle icône', 'Le logo rouge de l’en-tête.']] },
     { v: '14.0.0', d: '3 déc. 2026', t: [['Compteur parlant', 'Comparaison avec le mois dernier à la même date.'], ['Choix du mois dans Stats', 'Flèches ou liste.'], ['Version et nouveautés', 'Numéro de version visible et nouveautés après mise à jour.']] },
-    { v: '13.0.0', d: '29 nov. 2026', t: [['Électrique ou thermique', 'Unités et comparatif adaptés.'], ['Stats enrichies', 'Détail par station, Supercharger / Divers, assurances réparties.'], ['Réglages en onglets', 'Véhicule, Apparence, Importer, Sauvegarde, Partager.']] }
+    { v: '13.0.0', d: '29 nov. 2026', t: [['Électrique ou thermique', 'Unités et comparatif adaptés.'], ['Stats enrichies', 'Détail par station, bornes rapides / divers, assurances réparties.'], ['Réglages en onglets', 'Véhicule, Apparence, Importer, Sauvegarde, Partager.']] }
   ] },
   { titre: 'Mes dépenses', l: [
     { v: '4.6', d: '3 déc. 2026', t: [['Suggestions de budget', 'Réaliste ou ambitieux, basées sur les mois précédents.']] },
@@ -3803,7 +3804,7 @@ document.addEventListener('visibilitychange', function () {
 window.addEventListener('pageshow', function (e) { if (e.persisted) retourAccueil(); });
 
 /* =====================================================================
-   MÉTÉO ANIMÉE (comme l'appli Tesla) : le fond suit le temps qu'il fait
+   MÉTÉO ANIMÉE : le fond suit le temps qu'il fait
    Données : Open-Meteo (sans compte), position du téléphone ou ville choisie.
    ===================================================================== */
 var CLE_MT = 'piloteMeteo', CLE_MTC = 'piloteMeteoCfg';
@@ -3888,7 +3889,7 @@ function hasard(a, b) { return a + Math.random() * (b - a); }
 function demarrerCiel(type, force, vent) {
   if (!ciel.cv) { ciel.cv = $('#meteo-ciel'); ciel.cx = ciel.cv.getContext('2d'); tailleCiel(); window.addEventListener('resize', tailleCiel); }
   var change = ciel.type !== type; ciel.type = type; ciel.force = force * (mtCfg.doux ? 0.45 : 1); ciel.vent = Math.max(-1, Math.min(1, vent / 40));
-  document.documentElement.dataset.meteo = type;
+  document.documentElement.dataset.meteo = type; document.documentElement.dataset.meteoDoux = mtCfg.doux ? '1' : '0';
   if (change || !ciel.parts.length) creerParticules();
   if (!ciel.raf) ciel.raf = requestAnimationFrame(boucleCiel);
 }
@@ -3975,7 +3976,7 @@ function renderMtReglages() {
 $('#mt-actif').onchange = function () { mtCfg.actif = this.checked; sauverMtCfg(); renderMtReglages(); if (mtCfg.actif) majMeteo(true); else { appliquerMeteo(); delete document.documentElement.dataset.meteo; } };
 $$('#mt-mode button').forEach(function (b) { b.onclick = function () { mtCfg.mode = b.dataset.v; sauverMtCfg(); renderMtReglages(); if (mtCfg.mode === 'auto' || mtCfg.ville) majMeteo(true); else $('#mt-ville').focus(); }; });
 $('#mt-ville').onchange = function () { mtCfg.ville = this.value.trim(); sauverMtCfg(); majMeteo(true); };
-$('#mt-doux').onchange = function () { mtCfg.doux = this.checked; sauverMtCfg(); if (mt) { ciel.type = null; appliquerMeteo(true); } };
+$('#mt-doux').onchange = function () { mtCfg.doux = this.checked; sauverMtCfg(); document.documentElement.dataset.meteoDoux = mtCfg.doux ? '1' : '0'; if (mt) { ciel.type = null; appliquerMeteo(true); } };
 $('#mt-maj').onclick = function () { majMeteo(true); };
 $('#meteo-chip').onclick = function () { allerOnglet('reglages'); allerSous('affichage'); };
 renderMtReglages();
