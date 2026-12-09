@@ -532,6 +532,17 @@ html[data-meteo] .top{background:color-mix(in srgb,var(--bg) var(--op,80%),trans
 .mt-curseur{display:flex;align-items:center;gap:12px;margin-top:6px}
 .mt-curseur input[type=range]{flex:1;accent-color:var(--accent);height:28px}
 .mt-curseur b{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- Résumé du mois lisible sur fond météo (verre clair, texte normal) ---------- */
+html[data-meteo] .hero{background:color-mix(in srgb,var(--surface) var(--op,15%),transparent);color:var(--text);border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 6px 24px rgba(0,0,0,.12);text-shadow:0 1px 2px color-mix(in srgb,var(--bg) 85%,transparent)}
+html[data-meteo] .hero small{color:var(--text-muted);opacity:1;font-weight:700}
+html[data-meteo] .hero-total{color:var(--text)}
+html[data-meteo] .hero .pill{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);backdrop-filter:none;text-shadow:none}
+html[data-meteo] .hero-stats{border-top-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+html[data-meteo] .hero-stats div{color:var(--text-muted);opacity:1;font-weight:600}
+html[data-meteo] .hero-stats b{color:var(--text)}
+html[data-meteo] .hero::after{background:var(--accent);opacity:.12}
+html[data-meteo] .hero .bloc-outils{background:var(--surface-muted);color:var(--text)}
 </style>
 </head>
 <body>
@@ -739,10 +750,6 @@ html[data-meteo] .top{background:color-mix(in srgb,var(--bg) var(--op,80%),trans
         <label>Lieu</label>
         <div class="seg" id="mt-mode"><button data-v="auto">📍 Ma position</button><button data-v="ville">🏙️ Une ville</button></div>
         <div id="mt-ville-w" hidden><label for="mt-ville">Ville</label><input type="text" id="mt-ville" placeholder="ex. Neuchâtel" autocomplete="off" enterkeyhint="done"></div>
-        <label for="mt-op">Opacité des fenêtres</label>
-        <div class="mt-curseur"><span aria-hidden="true">🌫️</span><input type="range" id="mt-op" min="15" max="100" step="5"><span aria-hidden="true">⬜</span><b id="mt-op-v"></b></div>
-        <p class="hint" style="margin-top:2px">Plus c’est bas, plus le ciel se voit derrière les cartes et les barres.</p>
-        <div class="toggle-row" style="margin-top:8px"><div><b>Intensité réduite</b><div class="hint" style="margin:2px 0 0">Moins de flocons, de gouttes et d’effets.</div></div><label class="sw"><input type="checkbox" id="mt-doux"><span></span></label></div>
         <p class="hint" id="mt-statut"></p>
         <button class="btn" id="mt-maj">🔄 Actualiser la météo</button>
       </div>
@@ -2249,7 +2256,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.20 · 09.12.2026';
+var APP_VERSION = 'Pilote 2.21 · 09.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -3323,8 +3330,9 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.20', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.21', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
+  { v: '2.21', d: '9 déc. 2026', t: [['Météo simplifiée', 'Fenêtres à 15 % d’opacité et effets doux dès que la météo animée est active : plus de réglage à faire.'], ['Résumé du mois lisible', 'Le premier bloc passe en verre clair avec un liseré vert et un texte de couleur normale, bien lisible sur le ciel.']] },
   { v: '2.20', d: '9 déc. 2026', t: [['Opacité réglable', 'Dans Réglages › Apparence › Météo animée, un curseur règle l’opacité de toutes les fenêtres (cartes, barres, onglets) pour voir plus ou moins le ciel. 70 % par défaut.']] },
   { v: '2.19', d: '9 déc. 2026', t: [['Ciel visible partout', 'En intensité normale, toutes les cartes, barres et onglets sont légèrement transparents ; en intensité réduite, ils redeviennent opaques.']] },
   { v: '2.18', d: '9 déc. 2026', t: [['Météo animée', 'Le fond suit le temps qu’il fait là où tu es (neige, pluie, orage, nuages, brouillard, soleil, étoiles). La météo s’affiche sous le mois ; réglages dans Réglages › Apparence.']] },
@@ -3816,6 +3824,8 @@ window.addEventListener('pageshow', function (e) { if (e.persisted) retourAccuei
    ===================================================================== */
 var CLE_MT = 'piloteMeteo', CLE_MTC = 'piloteMeteoCfg';
 var mtCfg = Object.assign({ actif: true, mode: 'auto', ville: '', doux: false, opacite: 70 }, lire(CLE_MTC, {}) || {});
+/* Effets toujours en version douce et fenêtres à 15 % dès que la météo est active */
+mtCfg.doux = true; mtCfg.opacite = 15;
 function majOpacite() { document.documentElement.style.setProperty('--op', Math.max(15, Math.min(100, Number(mtCfg.opacite) || 70)) + '%'); }
 majOpacite();
 var mt = lire(CLE_MT, null);
@@ -3980,16 +3990,13 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 function renderMtReglages() {
   $('#mt-actif').checked = !!mtCfg.actif; $('#mt-options').hidden = !mtCfg.actif;
   $$('#mt-mode button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === mtCfg.mode); });
-  $('#mt-op').value = mtCfg.opacite; $('#mt-op-v').textContent = mtCfg.opacite + ' %';
-  $('#mt-ville-w').hidden = mtCfg.mode !== 'ville'; $('#mt-ville').value = mtCfg.ville || ''; $('#mt-doux').checked = !!mtCfg.doux;
+  $('#mt-ville-w').hidden = mtCfg.mode !== 'ville'; $('#mt-ville').value = mtCfg.ville || '';
 }
 $('#mt-actif').onchange = function () { mtCfg.actif = this.checked; sauverMtCfg(); renderMtReglages(); if (mtCfg.actif) majMeteo(true); else { appliquerMeteo(); delete document.documentElement.dataset.meteo; } };
 $$('#mt-mode button').forEach(function (b) { b.onclick = function () { mtCfg.mode = b.dataset.v; sauverMtCfg(); renderMtReglages(); if (mtCfg.mode === 'auto' || mtCfg.ville) majMeteo(true); else $('#mt-ville').focus(); }; });
 $('#mt-ville').onchange = function () { mtCfg.ville = this.value.trim(); sauverMtCfg(); majMeteo(true); };
-$('#mt-doux').onchange = function () { mtCfg.doux = this.checked; sauverMtCfg(); document.documentElement.dataset.meteoDoux = mtCfg.doux ? '1' : '0'; if (mt) { ciel.type = null; appliquerMeteo(true); } };
 $('#mt-maj').onclick = function () { majMeteo(true); };
-$('#mt-op').addEventListener('input', function () { mtCfg.opacite = Number(this.value); $('#mt-op-v').textContent = this.value + ' %'; majOpacite(); });
-$('#mt-op').addEventListener('change', function () { sauverMtCfg(); });
+
 $('#meteo-chip').onclick = function () { allerOnglet('reglages'); allerSous('affichage'); };
 renderMtReglages();
 if (mtCfg.actif) { if (mt) appliquerMeteo(); setTimeout(function () { majMeteo(false); }, 1200); }

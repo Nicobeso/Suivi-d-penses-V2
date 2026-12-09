@@ -1,4 +1,4 @@
-# Pilote 2.20 : Mes dépenses + voiture
+# Pilote 2.21 : Mes dépenses + voiture
 
 Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voiture**.
 
