@@ -1,4 +1,4 @@
-# Pilote 2.17 : Mes dépenses + voiture
+# Pilote 2.18 : Mes dépenses + voiture
 
 Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voiture**.
 
@@ -13,6 +13,7 @@ Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voitu
 - Visite guidée en direct à la première ouverture : zone éclairée, main qui glisse pour de vrai, puis activation et réglage du suivi voiture champ par champ jusqu'à la première recharge. À rejouer dans Réglages › Données.
 - Stats › Véhicule : comparatif cliquable, « Où va l'argent » par station, prix au kWh, classement des stations.
 - Page Économies (appui sur le comparatif) : gain ou perte mois par mois face à l'essence, cumul, seuil de rentabilité, tableau détaillé.
+- Météo animée en fond (Open-Meteo, position ou ville), réglages dans Apparence.
 - OCR supprimé.
 
 ## Données de l'ancien Cockpit

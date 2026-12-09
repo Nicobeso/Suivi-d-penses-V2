@@ -1,7 +1,7 @@
 /* Service worker « Pilote » : réseau d'abord (toujours revalidé auprès de GitHub), cache en secours (hors ligne).
    Ne touche qu'à ses propres caches (« pilote-… ») : les anciennes applis du même compte GitHub ne sont pas dérangées.
    À chaque nouvelle version : changer CACHE ici et APP_VERSION dans index.html. */
-const CACHE = 'pilote-v21';
+const CACHE = 'pilote-v22';
 const FICHIERS = [
   './', './index.html', './manifest.webmanifest', './icon.svg',
   './icon-192.png', './icon-512.png', './maskable-192.png', './maskable-512.png', './apple-touch-icon.png', './favicon-48.png',

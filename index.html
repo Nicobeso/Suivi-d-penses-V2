@@ -518,10 +518,19 @@ body.en-edition .tabbar{opacity:.35;pointer-events:none}
 .rapide .qbtn.mis-avant{border-color:#e23b3b;border-width:1.5px}
 .rapide-manuel{margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px}
 .rapide-manuel small{font-weight:600;color:var(--text-muted)}
+/* ---------- Météo animée ---------- */
+#meteo-ciel{position:fixed;inset:0;z-index:0;pointer-events:none}
+body>main.wrap,body>.wrap:not(.top .wrap){position:relative;z-index:1}
+.meteo-chip{display:block;margin:4px auto 0;border:none;background:none;color:var(--text-muted);font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%}
+.meteo-chip b{color:var(--text)}
+html[data-meteo] .card,html[data-meteo] .kpi,html[data-meteo] .banner{background:color-mix(in srgb,var(--surface) 84%,transparent)}
+html[data-meteo] body.dark .card,html[data-meteo] body.dark .kpi,html[data-meteo] body.dark .banner{background:color-mix(in srgb,var(--surface) 74%,transparent)}
+html[data-meteo] .hero{background-color:color-mix(in srgb,var(--accent) 88%,transparent)}
 </style>
 </head>
 <body>
 
+<canvas id="meteo-ciel" aria-hidden="true"></canvas>
 <header class="top" id="top">
   <div class="wrap">
     <div class="month-nav">
@@ -529,6 +538,7 @@ body.en-edition .tabbar{opacity:.35;pointer-events:none}
       <button class="month-title" id="mois-titre" title="Revenir au mois en cours"></button>
       <button class="arrow" id="mois-suiv" aria-label="Mois suivant">›</button>
     </div>
+    <button class="meteo-chip" id="meteo-chip" hidden aria-label="Météo"></button>
     <div class="app-name">Réglages</div>
   </div>
 </header>
@@ -716,6 +726,19 @@ body.en-edition .tabbar{opacity:.35;pointer-events:none}
         <input type="color" id="couleur" value="#1e6b38" aria-label="Couleur personnalisée">
       </div>
     </div>
+    <div class="card">
+      <h2>Météo animée</h2>
+      <div class="toggle-row"><div><b>Fond qui suit la météo</b><div class="hint" style="margin:2px 0 0">Neige, pluie, nuages, soleil ou étoiles, selon le temps qu’il fait là où tu es.</div></div><label class="sw"><input type="checkbox" id="mt-actif"><span></span></label></div>
+      <div id="mt-options">
+        <label>Lieu</label>
+        <div class="seg" id="mt-mode"><button data-v="auto">📍 Ma position</button><button data-v="ville">🏙️ Une ville</button></div>
+        <div id="mt-ville-w" hidden><label for="mt-ville">Ville</label><input type="text" id="mt-ville" placeholder="ex. Neuchâtel" autocomplete="off" enterkeyhint="done"></div>
+        <div class="toggle-row" style="margin-top:8px"><b>Intensité réduite</b><label class="sw"><input type="checkbox" id="mt-doux"><span></span></label></div>
+        <p class="hint" id="mt-statut"></p>
+        <button class="btn" id="mt-maj">🔄 Actualiser la météo</button>
+      </div>
+    </div>
+
 
     </div>
 
@@ -2219,7 +2242,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.17 · 05.12.2026';
+var APP_VERSION = 'Pilote 2.18 · 09.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -3294,8 +3317,9 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.17', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.18', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
+  { v: '2.18', d: '9 déc. 2026', t: [['Météo animée', 'Comme dans l’appli Tesla : le fond suit le temps qu’il fait là où tu es (neige, pluie, orage, nuages, brouillard, soleil, étoiles). La météo s’affiche sous le mois ; réglages dans Réglages › Apparence.']] },
   { v: '2.17', d: '5 déc. 2026', t: [
     ['Toujours le mois actuel', 'Changer de page en bas ramène au mois en cours.'],
     ['Retour à l’accueil', 'Quand tu reviens dans l’appli après plus de 30 secondes, elle s’ouvre sur l’Accueil, vue Tout, mois en cours.']] },
@@ -3777,6 +3801,185 @@ document.addEventListener('visibilitychange', function () {
   cacheDepuis = 0;
 });
 window.addEventListener('pageshow', function (e) { if (e.persisted) retourAccueil(); });
+
+/* =====================================================================
+   MÉTÉO ANIMÉE (comme l'appli Tesla) : le fond suit le temps qu'il fait
+   Données : Open-Meteo (sans compte), position du téléphone ou ville choisie.
+   ===================================================================== */
+var CLE_MT = 'piloteMeteo', CLE_MTC = 'piloteMeteoCfg';
+var mtCfg = Object.assign({ actif: true, mode: 'auto', ville: '', doux: false }, lire(CLE_MTC, {}) || {});
+var mt = lire(CLE_MT, null);
+function sauverMtCfg() { try { ecrire(CLE_MTC, mtCfg); } catch (e) {} }
+function typeMeteo(code, jour) {
+  code = Number(code);
+  if (code >= 95) return 'orage';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'neige';
+  if (code === 66 || code === 67 || (code >= 61 && code <= 65) || (code >= 80 && code <= 82)) return 'pluie';
+  if (code >= 51 && code <= 57) return 'bruine';
+  if (code === 45 || code === 48) return 'brouillard';
+  if (code === 3) return 'couvert';
+  if (code === 1 || code === 2) return jour ? 'eclaircies' : 'nuit-nuages';
+  return jour ? 'soleil' : 'nuit';
+}
+var INFO_MT = {
+  soleil: ['☀️', 'Ensoleillé'], eclaircies: ['🌤️', 'Éclaircies'], couvert: ['☁️', 'Couvert'], brouillard: ['🌫️', 'Brouillard'],
+  bruine: ['🌦️', 'Bruine'], pluie: ['🌧️', 'Pluie'], neige: ['❄️', 'Neige'], orage: ['⛈️', 'Orage'], nuit: ['🌙', 'Nuit claire'], 'nuit-nuages': ['☁️', 'Nuit nuageuse']
+};
+function intensite(code) { code = Number(code); if ([65, 75, 82, 86, 67, 99].indexOf(code) > -1) return 1.5; if ([61, 71, 80, 85, 51, 56].indexOf(code) > -1) return 0.7; return 1; }
+
+/* ---------- Récupération ---------- */
+function position() {
+  return new Promise(function (ok, ko) {
+    if (!navigator.geolocation) return ko(new Error('Position indisponible'));
+    navigator.geolocation.getCurrentPosition(function (p) { ok({ lat: p.coords.latitude, lon: p.coords.longitude }); },
+      function (e) { ko(new Error(e.code === 1 ? 'Position refusée' : 'Position introuvable')); }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 30 * 60000 });
+  });
+}
+async function chercherVille(nom) {
+  var r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=' + encodeURIComponent(nom));
+  var j = await r.json(); var x = j && j.results && j.results[0];
+  if (!x) throw new Error('Ville introuvable');
+  return { lat: x.latitude, lon: x.longitude, lieu: x.name };
+}
+async function nomDuLieu(lat, lon) {
+  try { var r = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=fr&latitude=' + lat + '&longitude=' + lon); var j = await r.json(); return j.city || j.locality || ''; } catch (e) { return ''; }
+}
+var mtEnCours = false;
+async function majMeteo(force) {
+  if (!mtCfg.actif || mtEnCours) return;
+  if (!force && mt && Date.now() - mt.t < 30 * 60000 && mt.mode === mtCfg.mode && (mtCfg.mode !== 'ville' || mt.ville === mtCfg.ville)) { appliquerMeteo(); return; }
+  mtEnCours = true; statutMt('Recherche de la météo…');
+  try {
+    var pos;
+    if (mtCfg.mode === 'ville') { if (!mtCfg.ville) throw new Error('Choisis une ville'); pos = await chercherVille(mtCfg.ville); }
+    else { pos = await position(); pos.lieu = (mt && mt.lat && Math.abs(mt.lat - pos.lat) < 0.05 && Math.abs(mt.lon - pos.lon) < 0.05 && mt.lieu) || await nomDuLieu(pos.lat, pos.lon); }
+    var r = await fetch('https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day,wind_speed_10m&timezone=auto&latitude=' + pos.lat + '&longitude=' + pos.lon);
+    var j = await r.json(), c = j.current;
+    if (!c) throw new Error('Météo indisponible');
+    mt = { t: Date.now(), mode: mtCfg.mode, ville: mtCfg.ville, lat: pos.lat, lon: pos.lon, lieu: pos.lieu || '', code: c.weather_code, jour: !!c.is_day, temp: c.temperature_2m, vent: c.wind_speed_10m };
+    try { ecrire(CLE_MT, mt); } catch (e) {}
+    appliquerMeteo();
+  } catch (e) {
+    statutMt('⚠️ ' + e.message + (mtCfg.mode === 'auto' ? ' : autorise la position pour cette appli, ou choisis « Une ville ».' : '.'));
+    if (mt) appliquerMeteo(true);
+  } finally { mtEnCours = false; }
+}
+function statutMt(t) { var s = $('#mt-statut'); if (s) s.textContent = t; }
+function appliquerMeteo(silencieux) {
+  var chip = $('#meteo-chip');
+  if (!mtCfg.actif || !mt) { chip.hidden = true; ciel.type = null; return; }
+  var ty = typeMeteo(mt.code, mt.jour), inf = INFO_MT[ty];
+  chip.innerHTML = '<span>' + inf[0] + '</span> <b class="nums">' + Math.round(mt.temp) + '°</b> · ' + esc(inf[1]) + (mt.lieu ? ' · ' + esc(mt.lieu) : '');
+  chip.hidden = false;
+  if (!silencieux) { var d = new Date(mt.t); statutMt(inf[0] + ' ' + inf[1] + ', ' + Math.round(mt.temp) + '°' + (mt.lieu ? ' à ' + mt.lieu : '') + ' · mis à jour à ' + pad(d.getHours()) + 'h' + pad(d.getMinutes()) + '.'); }
+  demarrerCiel(ty, intensite(mt.code), Number(mt.vent) || 0);
+}
+
+/* ---------- Le ciel (canvas) ---------- */
+var ciel = { cv: null, cx: null, type: null, parts: [], nuages: [], bandes: [], etoiles: [], eclair: 0, prochainEclair: 0, filante: null, raf: 0, W: 0, H: 0, dpr: 1, force: 1, vent: 0 };
+function sombre() { return document.body.classList.contains('dark'); }
+function teinte(a) { return sombre() ? 'rgba(255,255,255,' + a + ')' : 'rgba(60,88,120,' + Math.min(1, a * 1.25) + ')'; }
+function tailleCiel() {
+  var cv = ciel.cv; ciel.dpr = Math.min(2, window.devicePixelRatio || 1); ciel.W = innerWidth; ciel.H = innerHeight;
+  cv.width = ciel.W * ciel.dpr; cv.height = ciel.H * ciel.dpr; cv.style.width = ciel.W + 'px'; cv.style.height = ciel.H + 'px';
+  ciel.cx.setTransform(ciel.dpr, 0, 0, ciel.dpr, 0, 0);
+}
+function hasard(a, b) { return a + Math.random() * (b - a); }
+function demarrerCiel(type, force, vent) {
+  if (!ciel.cv) { ciel.cv = $('#meteo-ciel'); ciel.cx = ciel.cv.getContext('2d'); tailleCiel(); window.addEventListener('resize', tailleCiel); }
+  var change = ciel.type !== type; ciel.type = type; ciel.force = force * (mtCfg.doux ? 0.45 : 1); ciel.vent = Math.max(-1, Math.min(1, vent / 40));
+  document.documentElement.dataset.meteo = type;
+  if (change || !ciel.parts.length) creerParticules();
+  if (!ciel.raf) ciel.raf = requestAnimationFrame(boucleCiel);
+}
+function creerParticules() {
+  var W = ciel.W, H = ciel.H, t = ciel.type, f = ciel.force, n;
+  ciel.parts = []; ciel.nuages = []; ciel.bandes = []; ciel.etoiles = [];
+  if (t === 'neige') { n = Math.round(80 * f); for (var i = 0; i < n; i++) ciel.parts.push({ x: hasard(0, W), y: hasard(-H, H), r: hasard(1, 3.4), v: hasard(0.35, 1.25), o: hasard(0, 6.28), a: hasard(0.35, 0.9) }); }
+  if (t === 'pluie' || t === 'orage' || t === 'bruine') { n = Math.round((t === 'bruine' ? 55 : 110) * f); for (var j = 0; j < n; j++) ciel.parts.push({ x: hasard(0, W), y: hasard(-H, H), l: t === 'bruine' ? hasard(5, 9) : hasard(11, 20), v: t === 'bruine' ? hasard(3, 5) : hasard(8, 14), a: hasard(0.25, 0.6) }); }
+  if (t === 'couvert' || t === 'eclaircies' || t === 'nuit-nuages' || t === 'pluie' || t === 'orage' || t === 'neige') { n = t === 'eclaircies' || t === 'nuit-nuages' ? 4 : 6; for (var k = 0; k < n; k++) ciel.nuages.push({ x: hasard(-0.3, 1.1) * W, y: hasard(0.02, 0.55) * H, r: hasard(0.25, 0.5) * Math.max(W, 420), v: hasard(0.05, 0.18), a: hasard(0.05, 0.11) }); }
+  if (t === 'brouillard') { for (var b = 0; b < 5; b++) ciel.bandes.push({ y: hasard(0.1, 0.95) * H, h: hasard(70, 160), x: hasard(0, W), v: hasard(0.1, 0.3) * (b % 2 ? 1 : -1), a: hasard(0.08, 0.16) }); }
+  if (t === 'nuit' || t === 'nuit-nuages') { n = t === 'nuit' ? 70 : 30; for (var s = 0; s < n; s++) ciel.etoiles.push({ x: hasard(0, W), y: hasard(0, H * 0.85), r: hasard(0.5, 1.7), p: hasard(0, 6.28), v: hasard(0.01, 0.04) }); }
+  if (t === 'soleil' || t === 'eclaircies') { n = 18; for (var m = 0; m < n; m++) ciel.parts.push({ x: hasard(0, W), y: hasard(0, H), r: hasard(1, 2.6), v: hasard(0.1, 0.35), o: hasard(0, 6.28), a: hasard(0.15, 0.4), mote: true }); }
+  ciel.prochainEclair = Date.now() + hasard(4000, 9000);
+}
+function teinteFond(cx, W, H) {
+  var t = ciel.type, c = { soleil: [255, 196, 90, 0.16], eclaircies: [255, 210, 120, 0.1], couvert: [120, 135, 150, 0.12], brouillard: [170, 180, 190, 0.16], bruine: [90, 120, 150, 0.12], pluie: [70, 100, 135, 0.15], orage: [60, 70, 110, 0.2], neige: [170, 200, 240, 0.16], nuit: [30, 40, 90, 0.22], 'nuit-nuages': [40, 50, 80, 0.2] }[t] || [0, 0, 0, 0];
+  var g = cx.createLinearGradient(0, 0, 0, H * 0.7);
+  g.addColorStop(0, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (c[3] * (mtCfg.doux ? 0.6 : 1)) + ')'); g.addColorStop(1, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0)');
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+}
+function boucleCiel() {
+  ciel.raf = 0;
+  if (!mtCfg.actif || !ciel.type) { if (ciel.cx) ciel.cx.clearRect(0, 0, ciel.W, ciel.H); return; }
+  if (document.hidden) return;
+  var cx = ciel.cx, W = ciel.W, H = ciel.H, t = ciel.type, now = Date.now(), statique = MOINS_ANIM;
+  cx.clearRect(0, 0, W, H);
+  teinteFond(cx, W, H);
+  /* soleil : halo en haut à droite */
+  if (t === 'soleil' || t === 'eclaircies') {
+    var pul = 0.85 + Math.sin(now / 2600) * 0.15, g = cx.createRadialGradient(W * 0.9, -20, 10, W * 0.9, -20, Math.max(W, H) * 0.75);
+    g.addColorStop(0, 'rgba(255,214,120,' + (0.38 * pul) + ')'); g.addColorStop(0.35, 'rgba(255,200,100,' + (0.12 * pul) + ')'); g.addColorStop(1, 'rgba(255,200,100,0)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  }
+  /* étoiles */
+  ciel.etoiles.forEach(function (s) { s.p += s.v; cx.globalAlpha = 0.35 + Math.sin(s.p) * 0.35; cx.fillStyle = sombre() ? '#fff' : '#5a6c8a'; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.29); cx.fill(); });
+  cx.globalAlpha = 1;
+  if ((t === 'nuit') && !ciel.filante && Math.random() < 0.002) ciel.filante = { x: hasard(0.2, 0.9) * W, y: hasard(0.02, 0.3) * H, l: 0 };
+  if (ciel.filante) { var fl = ciel.filante; fl.l += 14; cx.strokeStyle = teinte(Math.max(0, 0.8 - fl.l / 400)); cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(fl.x - fl.l, fl.y + fl.l * 0.45); cx.lineTo(fl.x - fl.l + 60, fl.y + fl.l * 0.45 - 27); cx.stroke(); if (fl.l > 360) ciel.filante = null; }
+  /* nuages */
+  ciel.nuages.forEach(function (n) {
+    if (!statique) { n.x += n.v * (1 + ciel.vent); if (n.x - n.r > W) n.x = -n.r; }
+    var g2 = cx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+    var col = sombre() ? '210,220,235' : (t === 'orage' || t === 'pluie' ? '95,110,130' : '140,155,175');
+    g2.addColorStop(0, 'rgba(' + col + ',' + n.a + ')'); g2.addColorStop(1, 'rgba(' + col + ',0)');
+    cx.fillStyle = g2; cx.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
+  });
+  /* brouillard */
+  ciel.bandes.forEach(function (b) {
+    if (!statique) { b.x += b.v; if (b.x > W) b.x = -W; if (b.x < -W) b.x = W; }
+    var g3 = cx.createLinearGradient(0, b.y - b.h / 2, 0, b.y + b.h / 2), col = sombre() ? '220,225,235' : '150,160,175';
+    g3.addColorStop(0, 'rgba(' + col + ',0)'); g3.addColorStop(0.5, 'rgba(' + col + ',' + b.a + ')'); g3.addColorStop(1, 'rgba(' + col + ',0)');
+    cx.fillStyle = g3; cx.fillRect(b.x - W * 0.2, b.y - b.h / 2, W * 1.4, b.h); cx.fillRect(b.x - W * 1.6, b.y - b.h / 2, W * 1.4, b.h);
+  });
+  /* particules */
+  var pluie = t === 'pluie' || t === 'orage' || t === 'bruine', dx = ciel.vent * 3;
+  if (pluie) { cx.lineWidth = 1.2; cx.lineCap = 'round'; }
+  ciel.parts.forEach(function (p) {
+    if (p.mote) {
+      if (!statique) { p.y -= p.v; p.o += 0.01; p.x += Math.sin(p.o) * 0.3; if (p.y < -10) { p.y = H + 10; p.x = hasard(0, W); } }
+      cx.fillStyle = 'rgba(255,220,140,' + p.a + ')'; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.29); cx.fill(); return;
+    }
+    if (pluie) {
+      if (!statique) { p.y += p.v; p.x += dx * 0.6 - 0.8; if (p.y > H + 20) { p.y = hasard(-60, -10); p.x = hasard(0, W + 60); } if (p.x < -20) p.x = W + 10; }
+      cx.strokeStyle = teinte(p.a); cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x + (dx * 0.6 - 0.8) * p.l / p.v, p.y + p.l); cx.stroke(); return;
+    }
+    if (!statique) { p.y += p.v; p.o += 0.012; p.x += Math.sin(p.o) * 0.45 + ciel.vent * 0.8; if (p.y > H + 10) { p.y = -10; p.x = hasard(0, W); } if (p.x > W + 10) p.x = -10; if (p.x < -10) p.x = W + 10; }
+    cx.fillStyle = teinte(p.a); cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.29); cx.fill();
+  });
+  /* éclairs */
+  if (t === 'orage' && !statique) {
+    if (now > ciel.prochainEclair) { ciel.eclair = 1; ciel.prochainEclair = now + hasard(5000, 13000); }
+    if (ciel.eclair > 0.02) { cx.fillStyle = 'rgba(255,255,255,' + (ciel.eclair * (sombre() ? 0.35 : 0.5)) + ')'; cx.fillRect(0, 0, W, H); ciel.eclair *= 0.86; }
+  }
+  if (!statique) ciel.raf = requestAnimationFrame(boucleCiel);
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (!ciel.raf && ciel.type) ciel.raf = requestAnimationFrame(boucleCiel); majMeteo(false); } });
+
+/* ---------- Réglages ---------- */
+function renderMtReglages() {
+  $('#mt-actif').checked = !!mtCfg.actif; $('#mt-options').hidden = !mtCfg.actif;
+  $$('#mt-mode button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === mtCfg.mode); });
+  $('#mt-ville-w').hidden = mtCfg.mode !== 'ville'; $('#mt-ville').value = mtCfg.ville || ''; $('#mt-doux').checked = !!mtCfg.doux;
+}
+$('#mt-actif').onchange = function () { mtCfg.actif = this.checked; sauverMtCfg(); renderMtReglages(); if (mtCfg.actif) majMeteo(true); else { appliquerMeteo(); delete document.documentElement.dataset.meteo; } };
+$$('#mt-mode button').forEach(function (b) { b.onclick = function () { mtCfg.mode = b.dataset.v; sauverMtCfg(); renderMtReglages(); if (mtCfg.mode === 'auto' || mtCfg.ville) majMeteo(true); else $('#mt-ville').focus(); }; });
+$('#mt-ville').onchange = function () { mtCfg.ville = this.value.trim(); sauverMtCfg(); majMeteo(true); };
+$('#mt-doux').onchange = function () { mtCfg.doux = this.checked; sauverMtCfg(); if (mt) { ciel.type = null; appliquerMeteo(true); } };
+$('#mt-maj').onclick = function () { majMeteo(true); };
+$('#meteo-chip').onclick = function () { allerOnglet('reglages'); allerSous('affichage'); };
+renderMtReglages();
+if (mtCfg.actif) { if (mt) appliquerMeteo(); setTimeout(function () { majMeteo(false); }, 1200); }
 
 /* ---------- Démarrage ---------- */
 reprendreReglagesCockpit();
