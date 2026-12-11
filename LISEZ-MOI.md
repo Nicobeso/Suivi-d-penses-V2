@@ -1,4 +1,4 @@
-# Pilote 2.21 : Mes dépenses + voiture
+# Pilote 2.22 : Mes dépenses + voiture
 
 Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voiture**.
 
@@ -15,6 +15,12 @@ Une seule appli, basée sur Mes dépenses 4.6. Le Cockpit devient la **vue voitu
 - Page Économies (appui sur le comparatif) : gain ou perte mois par mois face à l'essence, cumul, seuil de rentabilité, tableau détaillé.
 - Météo animée en fond (position ou ville), réglages dans Apparence.
 - OCR supprimé.
+
+## Dépenses en euros
+Touche « € » à côté du montant (ou écris « 20 € » dans la saisie rapide). Conversion en CHF au cours officiel du jour du paiement (week-end : dernier cours publié). Le montant en €, le cours et sa date sont gardés dans la dépense et dans les exports. Hors ligne, un cours provisoire est utilisé puis corrigé automatiquement.
+
+## Partager l'application
+Réglages › Données › Partager Pilote : lien ou QR code. Seule l'application est partagée.
 
 ## Données de l'ancien Cockpit
 Au premier lancement, l'appli propose de les intégrer. Les doublons probables sont à valider avant la fusion.

@@ -543,6 +543,27 @@ html[data-meteo] .hero-stats div{color:var(--text-muted);opacity:1;font-weight:6
 html[data-meteo] .hero-stats b{color:var(--text)}
 html[data-meteo] .hero::after{background:var(--accent);opacity:.12}
 html[data-meteo] .hero .bloc-outils{background:var(--surface-muted);color:var(--text)}
+/* ---- Devise ---- */
+.lbl-devise{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lbl-devise label{margin:0}
+.mini-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface-2,rgba(127,127,127,.12));gap:2px}
+.mini-seg button{border:0;background:none;font:inherit;font-size:13px;font-weight:700;padding:5px 14px;border-radius:999px;color:var(--muted,#667);cursor:pointer;transition:background .2s,color .2s}
+.mini-seg button.on{background:var(--accent,#1E8A4A);color:#fff}
+.conv-hint{margin:6px 2px 0;font-size:13px}
+.eur-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(30,138,74,.12);color:var(--accent,#1E8A4A);margin-right:2px}
+/* ---- Partage ---- */
+.partage{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center}
+.partage-fond{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
+.partage.open .partage-fond{opacity:1}
+.partage-carte{position:relative;width:100%;max-width:480px;background:var(--surface,#fff);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.partage.open .partage-carte{transform:none}
+.partage-carte h2{margin:0 0 6px;font-size:20px}
+.partage-x{position:absolute;top:12px;right:12px;border:0;background:none;font-size:18px;color:var(--muted,#667);padding:8px;cursor:pointer}
+.partage-qr{width:200px;height:200px;margin:14px auto 8px;border-radius:14px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.12)}
+.partage-qr svg{width:100%;height:100%;display:block}
+.partage-lien{font-size:13px;color:var(--muted,#667);margin-bottom:14px;word-break:break-all}
+.partage-btns{display:flex;gap:10px}
+.partage-btns .btn{flex:1}
 </style>
 </head>
 <body>
@@ -788,6 +809,11 @@ html[data-meteo] .hero .bloc-outils{background:var(--surface-muted);color:var(--
 
     <div class="sub" data-sub="donnees">
     <div class="card">
+      <h2>Partager l’application</h2>
+      <button class="btn accent b-partage" type="button">📤 Partager Pilote</button>
+      <p class="hint">Un lien ou un QR code à scanner. Seule l’application est partagée : tes dépenses restent sur ton téléphone.</p>
+    </div>
+    <div class="card">
       <h2>Données</h2>
       <button class="btn accent" id="b-json">⬇ Exporter (JSON, complet : dépenses + véhicule)</button>
       <button class="btn" id="b-csv">⬇ Exporter (CSV pour tableur)</button>
@@ -836,8 +862,9 @@ html[data-meteo] .hero .bloc-outils{background:var(--surface-muted);color:var(--
     <button class="icon-btn" id="sheet-x" aria-label="Fermer" style="width:38px;height:38px;font-size:15px">✕</button>
   </div>
 
-  <label for="f-montant">Montant (CHF)</label>
+  <div class="lbl-devise"><label for="f-montant" id="f-montant-l">Montant (CHF)</label><div class="mini-seg" id="f-devise"><button type="button" data-v="CHF" class="on">CHF</button><button type="button" data-v="EUR">€</button></div></div>
   <input type="number" id="f-montant" class="amount-input nums" step="0.05" min="0" inputmode="decimal" placeholder="0.00">
+  <p class="hint conv-hint" id="f-conv" hidden></p>
 
   <label for="f-note" id="f-note-l">Lieu / détail</label>
   <input type="text" id="f-note" list="lieux" placeholder="ex. Migros" autocomplete="off">
@@ -1039,6 +1066,20 @@ html[data-meteo] .hero .bloc-outils{background:var(--surface-muted);color:var(--
   <button type="button" class="btn rapide-manuel" id="rapide-manuel">✍️ Ajout manuel <small>tous les champs</small></button>
 </div>
 
+<div class="partage" id="partage" hidden role="dialog" aria-modal="true" aria-labelledby="partage-t">
+  <div class="partage-fond" id="partage-fond"></div>
+  <div class="partage-carte">
+    <button class="partage-x" id="partage-x" aria-label="Fermer">✕</button>
+    <h2 id="partage-t">Partager l’application</h2>
+    <p class="hint">Montre ce code à quelqu’un : il le scanne avec l’appareil photo et ouvre l’appli. Ses données resteront sur son téléphone, les tiennes sur le tien.</p>
+    <div class="partage-qr" id="partage-qr"></div>
+    <div class="partage-lien nums" id="partage-lien"></div>
+    <div class="partage-btns">
+      <button class="btn accent" id="partage-go" type="button">📤 Envoyer le lien</button>
+      <button class="btn" id="partage-copier" type="button">🔗 Copier</button>
+    </div>
+  </div>
+</div>
 <!-- Page Économies : électrique vs essence -->
 <div id="eco" role="dialog" aria-modal="true" aria-labelledby="eco-t">
   <div class="eco-head">
@@ -1303,6 +1344,9 @@ function analyserSaisie(txt) {
   var s = ' ' + String(txt || '').trim() + ' ';
   var date = aujourdhui(), dateMention = null, m;
   s = s.replace(/(\d+)\s*virgule\s*(\d{1,2})(?!\d)/i, '$1.$2');
+  s = s.replace(/(\d+)\s*(?:euros?|€)\s*(\d{1,2})(?![\d.,/:])/i, '$1.$2 €');
+  var devise = /€|\beuros?\b|\beur\b/i.test(s) ? 'EUR' : 'CHF';
+  s = s.replace(/€|\beuros?\b|\beur\b/ig, ' ');
   var kwh = 0, mk = /(\d+(?:[.,]\d+)?)\s*(?:kwh|kw|kilowatt[- ]?heures?)\b/i.exec(s) || (voitOn() && ice() ? /(\d+(?:[.,]\d+)?)\s*(?:l|litres?)\b/i.exec(s) : null);
   if (mk) { kwh = parseFloat(mk[1].replace(',', '.')) || 0; s = s.replace(mk[0], ' '); }
   s = s.replace(/(\d+)\s*(?:chf|francs?|fr\.?)\s*(\d{1,2})(?!\d)/i, '$1.$2');
@@ -1335,7 +1379,7 @@ function analyserSaisie(txt) {
   if (!note) note = cat ? cat : 'Divers';
   if (kwh > 0 && voitOn()) cat = 'Véhicule';
   if (cat === 'Véhicule' && !voitOn()) cat = null;
-  return { montant: montant, date: date, dateMention: dateMention, note: capitaliser(note), categorie: cat || 'Autre', devine: !!cat, kwh: kwh };
+  return { montant: montant, date: date, dateMention: dateMention, note: capitaliser(note), categorie: cat || 'Autre', devine: !!cat, kwh: kwh, devise: devise };
 }
 
 /* ---------- Statistiques ---------- */
@@ -1604,7 +1648,7 @@ function majApercu() {
   if (!quick.value.trim()) { p.innerHTML = 'Écris ou dicte : le montant, le lieu, éventuellement « hier » ou une date.'; return; }
   if (!r) { p.textContent = 'Il manque un montant (ex. « Migros 23.90 »).'; return; }
   var c = catInfo(r.categorie);
-  p.innerHTML = '<span class="ok">→</span> <b class="nums">' + fmtCHF(r.montant) + '</b> · ' + c.i + ' ' + esc(r.categorie) + (r.kwh ? ' · ' + r.kwh + ' ' + U() : '') + (r.devine ? '' : ' <i>(par défaut)</i>') + ' · ' + esc(r.note) + ' · ' + esc(r.dateMention || libelleJour(r.date).toLowerCase());
+  p.innerHTML = '<span class="ok">→</span> <b class="nums">' + fmtSaisie(r) + '</b> · ' + c.i + ' ' + esc(r.categorie) + (r.kwh ? ' · ' + r.kwh + ' ' + U() : '') + (r.devine ? '' : ' <i>(par défaut)</i>') + ' · ' + esc(r.note) + ' · ' + esc(r.dateMention || libelleJour(r.date).toLowerCase());
 }
 quick.addEventListener('input', majApercu);
 $('#quick-form').addEventListener('submit', function (e) {
@@ -1627,7 +1671,7 @@ function majApercuDlg() {
   if (!t.trim()) { el.innerHTML = 'Le montant, le lieu et la date apparaîtront ici.'; ok.disabled = true; return; }
   if (!r) { el.innerHTML = 'Je ne trouve pas de montant. Corrige le texte ci-dessus (ex. « Migros 23.90 »).'; ok.disabled = true; return; }
   var c = catInfo(r.categorie);
-  el.innerHTML = '<div class="dlg-montant nums">' + fmtCHF(r.montant) + '</div>' +
+  el.innerHTML = '<div class="dlg-montant nums">' + fmtSaisie(r) + '</div>' +
     '<div class="dlg-tags"><span>' + c.i + ' ' + esc(r.categorie) + '</span><span>📍 ' + esc(r.note) + '</span><span>📅 ' + esc(libelleJour(r.date)) + '</span></div>';
   ok.disabled = false;
 }
@@ -1755,15 +1799,17 @@ $('#f-save').onclick = function () {
   if (isNaN(montant) || montant <= 0) return erreur('#f-montant', 'Entre un montant valide');
   if (!note) return erreur('#f-note', 'Entre le lieu ou un détail');
   if (!date) return erreur('#f-date', 'Choisis une date');
+  var conv = convDevise(montant, date); montant = conv.chf;
   if (idEdit) {
     var d = depenses.filter(function (x) { return x.id === idEdit; })[0];
-    if (d) { var garderV = estV(d) && !voitOn() && catSel === 'Transport'; d.montant = montant; d.date = date; d.categorie = garderV ? 'Véhicule' : catSel; d.note = note; if (!garderV) appliquerVoit(d); }
+    if (d) { var garderV = estV(d) && !voitOn() && catSel === 'Transport'; d.montant = montant; d.date = date; d.categorie = garderV ? 'Véhicule' : catSel; d.note = note; if (!garderV) appliquerVoit(d); appliquerDevise(d, conv); }
     moisAffiche = moisDe(date);
     reconstruireApprentissage(); sauver(); fermerSheet(); render(); toast('Dépense mise à jour');
     return;
   }
   var nouvelle = { montant: montant, date: date, categorie: catSel, note: note };
-  appliquerVoit(nouvelle);
+  appliquerVoit(nouvelle); appliquerDevise(nouvelle, conv);
+  if (conv.provisoire) setTimeout(resyncTaux, 800);
   if ($('#f-rec').checked) {
     var ym = date.slice(0, 7);
     var rec = { id: genererId(), montant: montant, categorie: catSel, note: note, jour: Math.min(+date.slice(8, 10), 28), depuis: ym, generes: [ym] };
@@ -2044,8 +2090,8 @@ function marquerExport() { try { localStorage.setItem(K.exp, String(Date.now()))
 function contenuJSON() { return JSON.stringify({ application: 'Mes dépenses', app: 'pilote-2', version: 4, devise: 'CHF', exporteLe: new Date().toISOString(), depenses: depenses, budgets: budgets, recurrentes: recurrentes, periodes: periodes, salaire: salaireCfg, vehicule: vcfg, migrationCockpit: migInfo(), cockpit: { entries: lire(KV.cokEnt, null), config: lire(KV.cokCfg, null) } }, null, 2); }
 function csvEsc(v) { var s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 function contenuCSV() {
-  var l = ['id;date;categorie;note;montant_chf;devise;type_vehicule;kwh'];
-  depenses.forEach(function (d) { l.push([csvEsc(d.id), csvEsc(d.date), csvEsc(d.categorie), csvEsc(d.note), csvEsc(d.montant.toFixed(2)), 'CHF', csvEsc(estV(d) ? vtDe(d) : ''), csvEsc(Number(d.kwh) > 0 ? d.kwh : '')].join(';')); });
+  var l = ['id;date;categorie;note;montant_chf;devise;type_vehicule;kwh;montant_euro;cours_eur_chf'];
+  depenses.forEach(function (d) { l.push([csvEsc(d.id), csvEsc(d.date), csvEsc(d.categorie), csvEsc(d.note), csvEsc(d.montant.toFixed(2)), 'CHF', csvEsc(estV(d) ? vtDe(d) : ''), csvEsc(Number(d.kwh) > 0 ? d.kwh : ''), csvEsc(d.devise === 'EUR' ? Number(d.montantOrig).toFixed(2) : ''), csvEsc(d.devise === 'EUR' ? d.taux : '')].join(';')); });
   return '﻿' + l.join('\n');
 }
 function exporterJSON() { telecharger(contenuJSON(), 'depenses-' + aujourdhui() + '.json', 'application/json;charset=utf-8'); marquerExport(); toast('Sauvegarde JSON exportée'); }
@@ -2085,7 +2131,8 @@ function normaliserImport(it) {
   if (isNaN(m) || m <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !note) return null;
   var o = { id: it.id ? String(it.id) : genererId(), montant: m, date: date, categorie: String(it.categorie || 'Autre').trim() || 'Autre', note: note };
   if (it.recId) o.recId = String(it.recId);
-  ['vtype', 'cockpitId', 'source'].forEach(function (k) { if (it[k] != null && it[k] !== '') o[k] = String(it[k]); });
+  ['vtype', 'cockpitId', 'source', 'devise', 'tauxDu'].forEach(function (k) { if (it[k] != null && it[k] !== '') o[k] = String(it[k]); });
+  if (Number(it.montantOrig) > 0) { o.montantOrig = Number(it.montantOrig); o.devise = 'EUR'; } if (Number(it.taux) > 0) o.taux = Number(it.taux); if (it.tauxProvisoire) o.tauxProvisoire = true;
   if (Number(it.kwh) > 0) o.kwh = Number(it.kwh);
   if (Number(it.mois) > 1) o.mois = Math.round(Number(it.mois));
   return o;
@@ -2101,7 +2148,7 @@ function parserCSV(texte) {
   var out = [];
   for (var i = aEntete ? 1 : 0; i < lignes.length; i++) {
     var c = parserLigneCSV(lignes[i], sep);
-    var v = normaliserImport({ id: iId >= 0 ? c[iId] : undefined, date: c[iD], categorie: c[iC], note: c[iN], montant: c[iM] });
+    var v = normaliserImport({ id: iId >= 0 ? c[iId] : undefined, date: c[iD], categorie: c[iC], note: c[iN], montant: c[iM], montantOrig: aEntete && h.indexOf('montant_euro') !== -1 ? c[h.indexOf('montant_euro')] : '', taux: aEntete && h.indexOf('cours_eur_chf') !== -1 ? c[h.indexOf('cours_eur_chf')] : '' });
     if (v) out.push(v);
   }
   return out;
@@ -2256,7 +2303,7 @@ $('#b-sug-all').onclick = function () {
 };
 
 /* ---------- Version ---------- */
-var APP_VERSION = 'Pilote 2.21 · 09.12.2026';
+var APP_VERSION = 'Pilote 2.22 · 11.12.2026';
 function majVersion() {
   var inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   var el = $('#ver-info');
@@ -2303,6 +2350,7 @@ function vtDevine(note, kwh) {
 /* Saisie express / dictée → dépense (avec les champs véhicule si besoin) */
 function depuisSaisie(r) {
   var o = { montant: r.montant, date: r.date, categorie: r.categorie, note: r.note };
+  if (r.devise === 'EUR' && typeof appliquerDevise === 'function') { appliquerDevise(o, { orig: r.montantOrig, taux: r.taux, du: r.tauxDu, provisoire: !r.tauxExact }); if (!r.tauxExact) setTimeout(resyncTaux, 800); }
   if (o.categorie === 'Véhicule') {
     o.vtype = vtDevine(r.note, r.kwh);
     if (o.vtype === 'Recharge' && r.kwh > 0) o.kwh = Math.round(r.kwh * 100) / 100;
@@ -3330,8 +3378,9 @@ async function convertirImport(p) {
 /* =====================================================================
    NOUVEAUTÉS & HISTORIQUE DES MISES À JOUR
    ===================================================================== */
-var VERSION_NUM = '2.21', CLE_VU = 'piloteVersionVue';
+var VERSION_NUM = '2.22', CLE_VU = 'piloteVersionVue';
 var JOURNAL = [
+  { v: '2.22', d: '11 déc. 2026', t: [['Dépenses en euros', 'Dans le formulaire, touche « € » à côté du montant, ou écris « 20 € » / « 20 euros » dans la saisie rapide. Le montant est converti en CHF au cours officiel du jour du paiement (week-end : dernier cours publié). Le montant en € et le cours restent enregistrés ; un cours provisoire (hors ligne) est corrigé tout seul plus tard.'], ['Partager l’application', 'Réglages › Données › Partager Pilote : envoie le lien ou fais scanner le QR code. Seule l’application est partagée, jamais tes dépenses.']] },
   { v: '2.21', d: '9 déc. 2026', t: [['Météo simplifiée', 'Fenêtres à 15 % d’opacité et effets doux dès que la météo animée est active : plus de réglage à faire.'], ['Résumé du mois lisible', 'Le premier bloc passe en verre clair avec un liseré vert et un texte de couleur normale, bien lisible sur le ciel.']] },
   { v: '2.20', d: '9 déc. 2026', t: [['Opacité réglable', 'Dans Réglages › Apparence › Météo animée, un curseur règle l’opacité de toutes les fenêtres (cartes, barres, onglets) pour voir plus ou moins le ciel. 70 % par défaut.']] },
   { v: '2.19', d: '9 déc. 2026', t: [['Ciel visible partout', 'En intensité normale, toutes les cartes, barres et onglets sont légèrement transparents ; en intensité réduite, ils redeviennent opaques.']] },
@@ -3772,7 +3821,7 @@ $('#rapide-manuel').onclick = function () {
   fermerRapide(); quick.value = ''; majApercu();
   ouvrirSheet(null, surV ? { categorie: 'Véhicule', vtype: 'Recharge' } : null);
   /* ce qui était déjà tapé est repris dans le formulaire */
-  if (r) { setTimeout(function () { $('#f-montant').value = r.montant.toFixed(2); $('#f-note').value = r.note || ''; $('#f-date').value = r.date; catSel = r.categorie; catManuelle = true; dessinerCatsForm(); }, 30); }
+  if (r) { setTimeout(function () { if (r.devise === 'EUR') { fDevise = 'EUR'; $('#f-montant').value = r.montantOrig.toFixed(2); } else $('#f-montant').value = r.montant.toFixed(2); $('#f-note').value = r.note || ''; $('#f-date').value = r.date; catSel = r.categorie; catManuelle = true; dessinerCatsForm(); majDeviseForm(); }, 30); }
 };
 /* après un ajout réussi, la saisie rapide se ferme */
 $('#quick-form').addEventListener('submit', function () { setTimeout(function () { if (!quick.value) fermerRapide(); }, 0); });
@@ -4000,6 +4049,184 @@ $('#mt-maj').onclick = function () { majMeteo(true); };
 $('#meteo-chip').onclick = function () { allerOnglet('reglages'); allerSous('affichage'); };
 renderMtReglages();
 if (mtCfg.actif) { if (mt) appliquerMeteo(); setTimeout(function () { majMeteo(false); }, 1200); }
+
+/* =====================================================================
+   DÉPENSES EN EURO : converties en CHF au cours officiel du jour du paiement
+   (cours de référence publiés chaque jour ouvrable ; week-end = dernier cours publié)
+   On garde tout : montant en €, cours utilisé, date du cours.
+   ===================================================================== */
+var CLE_TAUX = 'piloteTauxEUR', tauxCache = lire(CLE_TAUX, {}) || {}, fDevise = 'CHF';
+function r2(n) { return Math.round(n * 100) / 100; }
+function tauxConnu(date) {
+  if (tauxCache[date]) return { taux: tauxCache[date].t, exact: !tauxCache[date].p, du: tauxCache[date].d };
+  var ks = Object.keys(tauxCache).filter(function (k) { return k <= date; }).sort();
+  var k = ks.length ? ks[ks.length - 1] : Object.keys(tauxCache).sort().pop();
+  return k ? { taux: tauxCache[k].t, exact: false, du: tauxCache[k].d } : { taux: 0.93, exact: false, du: '' };
+}
+function jourOuvre(s) { var w = parseISO(s).getDay(); return w > 0 && w < 6; }
+async function tauxEUR(date) {
+  if (!/^(19|20)\d\d-\d\d-\d\d$/.test(date) || date < '1999-01-04') throw new Error('date');
+  var c = tauxCache[date]; if (c && !c.p) return c;
+  var r = await fetch('https://api.frankfurter.dev/v1/' + (date > aujourdhui() ? 'latest' : date) + '?from=EUR&to=CHF');
+  if (!r.ok) throw new Error('cours indisponible');
+  var j = await r.json(), t = j && j.rates && j.rates.CHF; if (!t) throw new Error('cours indisponible');
+  /* le cours du jour même n'est publié que l'après-midi : on garde provisoirement celui de la veille */
+  var prov = j.date !== date && jourOuvre(date) && date >= plusJours(aujourdhui(), -2);
+  tauxCache[date] = { t: t, d: j.date, p: prov };
+  try { ecrire(CLE_TAUX, tauxCache); } catch (e) {}
+  return tauxCache[date];
+}
+function convDevise(v, date) {
+  if (fDevise !== 'EUR') return { chf: v };
+  var k = tauxConnu(date);
+  return { chf: r2(v * k.taux), orig: r2(v), taux: k.taux, du: k.du, provisoire: !k.exact };
+}
+function appliquerDevise(o, conv) {
+  if (!conv || !conv.orig) { delete o.devise; delete o.montantOrig; delete o.taux; delete o.tauxDu; delete o.tauxProvisoire; return; }
+  o.devise = 'EUR'; o.montantOrig = conv.orig; o.taux = conv.taux; o.tauxDu = conv.du;
+  if (conv.provisoire) o.tauxProvisoire = true; else delete o.tauxProvisoire;
+}
+function texteDevise(d) { return d && d.devise === 'EUR' ? fmt(d.montantOrig) + ' €' : ''; }
+/* Corrige plus tard les cours provisoires (hors ligne, ou cours du jour pas encore publié) */
+var resyncEnCours = false;
+async function resyncTaux() {
+  if (resyncEnCours) return; resyncEnCours = true;
+  try {
+    var l = depenses.filter(function (d) { return d.devise === 'EUR' && (d.tauxProvisoire || !d.taux); }), change = false;
+    for (var i = 0; i < l.length; i++) {
+      var d = l[i];
+      try { var c = await tauxEUR(d.date); d.taux = c.t; d.tauxDu = c.d; d.montant = r2(d.montantOrig * c.t); if (c.p) d.tauxProvisoire = true; else delete d.tauxProvisoire; change = true; } catch (e) { break; }
+    }
+    if (change) { sauver(); render(); }
+  } finally { resyncEnCours = false; }
+}
+window.addEventListener('online', function () { resyncTaux(); });
+setTimeout(resyncTaux, 2500);
+
+/* ---------- Formulaire : CHF / € ---------- */
+function majDeviseForm() {
+  $$('#f-devise button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === fDevise); });
+  $('#f-montant-l').textContent = fDevise === 'EUR' ? 'Montant (€)' : 'Montant (CHF)';
+  $('#f-pu-l').textContent = (fDevise === 'EUR' ? '€/' : 'CHF/') + U();
+  var h = $('#f-conv');
+  if (fDevise !== 'EUR') { h.hidden = true; return; }
+  var v = parseFloat($('#f-montant').value) || 0, date = $('#f-date').value || aujourdhui(), k = tauxConnu(date);
+  h.hidden = false;
+  h.innerHTML = (v > 0 ? '≈ <b class="nums">' + fmt(r2(v * k.taux)) + ' CHF</b> · ' : '') + 'cours ' + fmtU(k.taux, 4) + (k.du ? ' du ' + esc(dateCourte(k.du)) : '') + (k.exact ? '' : ' <i>(provisoire, corrigé dès que possible)</i>');
+  if (!k.exact) tauxEUR(date).then(function () { if (fDevise === 'EUR') majDeviseForm(); }).catch(function () {});
+}
+$$('#f-devise button').forEach(function (b) { b.onclick = function () { fDevise = b.dataset.v; try { localStorage.setItem('piloteDerniereDevise', fDevise); } catch (e) {} majDeviseForm(); }; });
+$('#f-montant').addEventListener('input', function () { if (fDevise === 'EUR') majDeviseForm(); });
+$('#f-date').addEventListener('change', function () { if (fDevise === 'EUR') majDeviseForm(); });
+var _osDev = ouvrirSheet;
+ouvrirSheet = function (id, preset) {
+  _osDev(id, preset);
+  var d = id ? depenses.filter(function (x) { return x.id === id; })[0] : null;
+  fDevise = d && d.devise === 'EUR' ? 'EUR' : 'CHF';
+  if (d && d.devise === 'EUR') $('#f-montant').value = Number(d.montantOrig).toFixed(2);
+  majDeviseForm();
+};
+
+function fmtSaisie(r) { return (r.devise === 'EUR' ? fmt(r.montantOrig) + ' € ≈ ' : '') + fmtCHF(r.montant); }
+var _analyserSaisie = analyserSaisie;
+analyserSaisie = function (t) { return deviseDeSaisie(_analyserSaisie(t)); };
+/* ---------- Saisie rapide / dictée : « 20 € », « 20 euros », « 15 eur » ---------- */
+var tauxDemandes = {};
+function deviseDeSaisie(r) {
+  if (!r || r.devise !== 'EUR') return r;
+  var k = tauxConnu(r.date);
+  if (!k.exact && /^(19|20)\d\d-\d\d-\d\d$/.test(r.date) && !tauxDemandes[r.date]) { tauxDemandes[r.date] = 1; tauxEUR(r.date).then(function () { try { majApercu(); } catch (e) {} try { majApercuDlg(); } catch (e) {} }).catch(function () {}); }
+  r.montantOrig = r.montant; r.montant = r2(r.montant * k.taux); r.taux = k.taux; r.tauxDu = k.du; r.tauxExact = k.exact;
+  return r;
+}
+/* Historique : on voit le montant payé en € à côté de la catégorie */
+var _sousLigneDev = sousLigne;
+sousLigne = function (d) {
+  var s = _sousLigneDev(d);
+  return d && d.devise === 'EUR' ? '<span class="eur-tag">' + fmt(d.montantOrig) + ' €' + (d.tauxProvisoire ? '*' : '') + '</span> ' + s : s;
+};
+/* le formulaire s'ouvre sur la dernière devise choisie ? Non : toujours CHF par défaut, € d'un geste. */
+
+/* =====================================================================
+   PARTAGER L'APPLICATION
+   ===================================================================== */
+var URL_APP = 'https://nicobeso.github.io/Suivi-d-penses-V2/';
+var TEXTE_PARTAGE = 'Pilote : suivi des dépenses et du véhicule, simple et privé (tout reste sur le téléphone). Installe-la depuis ce lien :';
+function ouvrirPartage() {
+  var f = $('#partage'); f.hidden = false; f.offsetWidth; f.classList.add('open');
+  $('#partage-lien').textContent = URL_APP.replace('https://', '');
+  var img = $('#partage-qr');
+  if (!img.dataset.ok) { img.innerHTML = qrSVG(URL_APP); img.dataset.ok = '1'; }
+}
+function fermerPartage() { var f = $('#partage'); f.classList.remove('open'); setTimeout(function () { f.hidden = true; }, 250); }
+async function partagerApp() {
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Pilote', text: TEXTE_PARTAGE, url: URL_APP }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  copierLien();
+}
+async function copierLien() {
+  try { await navigator.clipboard.writeText(URL_APP); toast('Lien copié ✓'); }
+  catch (e) {
+    var t = document.createElement('textarea'); t.value = URL_APP; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); toast('Lien copié ✓'); } catch (e2) { toast(URL_APP); }
+    t.remove();
+  }
+}
+$$('.b-partage').forEach(function (b) { b.onclick = ouvrirPartage; });
+$('#partage-go').onclick = partagerApp;
+$('#partage-copier').onclick = copierLien;
+$('#partage-x').onclick = fermerPartage; $('#partage-fond').onclick = fermerPartage;
+
+/* ---- QR code (version 4, correction M, octets), dessiné en SVG, sans dépendance ---- */
+function qrSVG(texte) {
+  var VER = 4, N = 33, DATA = 64, EC = 18, BLOCS = 2; /* v4-M : 2 blocs de 32 octets + 18 de correction */
+  var bytes = unescape(encodeURIComponent(texte)).split('').map(function (c) { return c.charCodeAt(0); });
+  var bits = [];
+  function put(v, n) { for (var i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); }
+  put(4, 4); put(bytes.length, 8); bytes.forEach(function (b) { put(b, 8); });
+  put(0, Math.min(4, DATA * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  var cw = []; for (var i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  for (var p = 0; cw.length < DATA; p++) cw.push(p % 2 ? 0x11 : 0xEC);
+  /* Reed-Solomon GF(256) */
+  var EXP = [], LOG = []; for (var x = 1, k = 0; k < 255; k++) { EXP[k] = x; LOG[x] = k; x <<= 1; if (x & 256) x ^= 0x11D; } for (k = 255; k < 512; k++) EXP[k] = EXP[k - 255];
+  function mul(a, b) { return a && b ? EXP[LOG[a] + LOG[b]] : 0; }
+  var gen = [1]; for (k = 0; k < EC; k++) { var g = new Array(gen.length + 1).fill(0); for (var j = 0; j < gen.length; j++) { g[j] ^= gen[j]; g[j + 1] ^= mul(gen[j], EXP[k]); } gen = g; }
+  function rs(d) { var r = d.concat(new Array(EC).fill(0)); for (var i = 0; i < d.length; i++) { var c = r[i]; if (c) for (var j = 0; j < gen.length; j++) r[i + j] ^= mul(gen[j], c); } return r.slice(d.length); }
+  var tb = DATA / BLOCS, bl = [], ecb = []; for (k = 0; k < BLOCS; k++) { bl.push(cw.slice(k * tb, (k + 1) * tb)); ecb.push(rs(bl[k])); }
+  var fin = []; for (i = 0; i < tb; i++) for (k = 0; k < BLOCS; k++) fin.push(bl[k][i]); for (i = 0; i < EC; i++) for (k = 0; k < BLOCS; k++) fin.push(ecb[k][i]);
+  /* matrice */
+  var M = [], R = []; for (i = 0; i < N; i++) { M.push(new Array(N).fill(0)); R.push(new Array(N).fill(false)); }
+  function set(r, c, v) { M[r][c] = v ? 1 : 0; R[r][c] = true; }
+  function finder(r, c) { for (var a = -1; a <= 7; a++) for (var b = -1; b <= 7; b++) { var y = r + a, x = c + b; if (y < 0 || x < 0 || y >= N || x >= N) continue; var on = a >= 0 && a <= 6 && b >= 0 && b <= 6 && (a === 0 || a === 6 || b === 0 || b === 6 || (a >= 2 && a <= 4 && b >= 2 && b <= 4)); set(y, x, on); } }
+  finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+  for (i = 8; i < N - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (var a = -2; a <= 2; a++) for (var b = -2; b <= 2; b++) set(26 + a, 26 + b, Math.max(Math.abs(a), Math.abs(b)) !== 1);
+  set(N - 8, 8, 1);
+  for (i = 0; i < 9; i++) { R[8][i] = R[i][8] = true; } for (i = 0; i < 8; i++) { R[8][N - 1 - i] = R[N - 1 - i][8] = true; }
+  /* placement en zigzag avec masque 0 */
+  var bitsF = []; fin.forEach(function (v) { for (var q = 7; q >= 0; q--) bitsF.push((v >>> q) & 1); });
+  var idx = 0, up = true;
+  for (var col = N - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    for (var t = 0; t < N; t++) { var row = up ? N - 1 - t : t;
+      for (var dc = 0; dc < 2; dc++) { var c2 = col - dc; if (R[row][c2]) continue; var v = idx < bitsF.length ? bitsF[idx++] : 0; if ((row + c2) % 2 === 0) v ^= 1; M[row][c2] = v; } }
+    up = !up;
+  }
+  /* format : niveau M (00) + masque 0 */
+  var fmtB = 0 << 3 | 0, d = fmtB << 10; for (i = 14; i >= 10; i--) if (d & (1 << i)) d ^= 0x537 << (i - 10);
+  var f = ((fmtB << 10) | d) ^ 0x5412;
+  function fb(n) { return (f >>> n) & 1; }
+  for (i = 0; i <= 5; i++) M[i][8] = fb(i);
+  M[7][8] = fb(6); M[8][8] = fb(7); M[8][7] = fb(8);
+  for (i = 9; i < 15; i++) M[8][14 - i] = fb(i);
+  for (i = 0; i < 8; i++) M[8][N - 1 - i] = fb(i);
+  for (i = 8; i < 15; i++) M[N - 15 + i][8] = fb(i);
+  M[N - 8][8] = 1;
+  var path = ''; for (var y = 0; y < N; y++) for (var x2 = 0; x2 < N; x2++) if (M[y][x2]) path += 'M' + (x2 + 4) + ' ' + (y + 4) + 'h1v1h-1z';
+  return '<svg viewBox="0 0 ' + (N + 8) + ' ' + (N + 8) + '" shape-rendering="crispEdges" role="img" aria-label="QR code du lien"><rect width="100%" height="100%" fill="#fff"/><path d="' + path + '" fill="#111"/></svg>';
+}
 
 /* ---------- Démarrage ---------- */
 reprendreReglagesCockpit();
